@@ -1,0 +1,782 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a0e61">
+<title>Total Bluff</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:#1a0b2e; --cream:#fff6e0; --bg:#2a0e61;
+    --pink:#ff3d81; --yellow:#ffd400; --cyan:#00c2ff; --lime:#7cff4f; --orange:#ff8a00; --purple:#b85cff;
+    --red:#e0245e; --green:#0a9d58;
+    --display:'Bungee', 'Arial Black', Impact, sans-serif;
+    --body:'Fredoka', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html { background:var(--bg); }
+  body {
+    margin:0; min-height:100vh; color:#fff; font-family:var(--body); font-weight:600; overflow-x:hidden;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,61,129,.35) 0 130px, transparent 131px),
+      radial-gradient(circle at 90% 80%, rgba(0,194,255,.30) 0 190px, transparent 191px),
+      radial-gradient(circle at 80% 10%, rgba(255,212,0,.22) 0 90px, transparent 91px),
+      var(--bg);
+  }
+  body::before { content:""; position:fixed; inset:-50%; z-index:0; pointer-events:none;
+    background:repeating-linear-gradient(45deg, rgba(255,255,255,.04) 0 24px, transparent 24px 48px); animation:drift 30s linear infinite; }
+  @keyframes drift { to { transform:translate(68px,68px); } }
+  .spots i { position:fixed; top:-30vh; width:46vw; height:130vh; z-index:0; pointer-events:none; transform-origin:50% 0;
+    background:linear-gradient(to bottom, rgba(255,255,255,.16), transparent 75%); clip-path:polygon(46% 0,54% 0,100% 100%,0 100%);
+    animation:sweep 6s ease-in-out infinite alternate; }
+  .spots i:nth-child(1) { left:-8vw; --a:16deg; } .spots i:nth-child(2) { right:-8vw; --a:-16deg; animation-delay:-3s; }
+  @keyframes sweep { from { transform:rotate(calc(var(--a) * -1)); } to { transform:rotate(var(--a)); } }
+  #app { position:relative; z-index:1; max-width:1180px; margin:0 auto; padding:max(20px,env(safe-area-inset-top)) 18px 70px; }
+  body.shake #app { animation:shake .6s; }
+  @keyframes shake { 10%,50%,90% { transform:translate(-8px,3px) rotate(-.6deg); } 30%,70% { transform:translate(8px,-3px) rotate(.6deg); } }
+  .center { text-align:center; }
+
+  /* ---------- type ---------- */
+  .logo { font-family:var(--display); font-size:clamp(2.6rem,10vw,6.4rem); line-height:1; margin:.15em 0 .1em; letter-spacing:1px; }
+  .logo span { display:inline-block; transform:rotate(var(--r)); text-shadow:0 5px 0 var(--ink), 3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 0 -3px 0 var(--ink); animation:bob 2.4s ease-in-out infinite; animation-delay:calc(var(--i) * .12s); }
+  .logo .sp { width:.35em; }
+  @keyframes bob { 50% { transform:rotate(var(--r)) translateY(-8px); } }
+  .tag { color:#e6d9ff; font-size:1.25rem; margin:.2em 0 1em; }
+  .small { color:#d9c8ff; font-size:1.1rem; }
+  .label { font-family:var(--display); font-size:.95rem; letter-spacing:1px; color:var(--yellow); text-transform:uppercase; }
+  h2 { font-family:var(--display); font-weight:400; font-size:clamp(1.3rem,4vw,2rem); margin:.4em 0; }
+
+  /* ---------- chunky pieces ---------- */
+  .card { background:var(--cream); color:var(--ink); border:4px solid var(--ink); border-radius:22px; box-shadow:0 8px 0 var(--ink); padding:20px; margin:16px 0; }
+  .btn { font-family:var(--display); font-size:1.2rem; letter-spacing:.5px; background:var(--yellow); color:var(--ink); border:4px solid var(--ink); border-radius:18px;
+         box-shadow:0 7px 0 var(--ink); padding:16px 28px; cursor:pointer; transition:transform .08s, box-shadow .08s; margin:10px 0 14px; }
+  .btn:hover { filter:brightness(1.06); }
+  .btn:active { transform:translateY(6px); box-shadow:0 1px 0 var(--ink); }
+  .btn.pink { background:var(--pink); color:#fff; text-shadow:0 2px 0 var(--ink); }
+  .btn.cyan { background:var(--cyan); }
+  .btn.block { display:block; width:100%; }
+  .btn:disabled { filter:grayscale(.8) brightness(.8); cursor:not-allowed; }
+  .btn.ghost { background:transparent; color:#d9c8ff; border:3px solid rgba(255,255,255,.25); box-shadow:none; font-size:.8rem; padding:9px 16px; font-family:var(--body); }
+  .btn.ghost:active { transform:none; }
+  input, textarea { width:100%; font:inherit; font-weight:600; font-size:1.3rem; padding:14px 16px; margin:7px 0; color:var(--ink);
+                    background:#fff; border:4px solid var(--ink); border-radius:16px; box-shadow:inset 0 4px 0 rgba(0,0,0,.08); outline:none; }
+  input:focus, textarea:focus { border-color:var(--pink); }
+  input.codein { font-family:var(--display); text-align:center; letter-spacing:.3em; font-size:1.8rem; text-transform:uppercase; }
+  textarea { min-height:96px; resize:none; }
+  .err { color:#ffd0dd; min-height:1.4em; font-size:1.05rem; }
+  .err.shakeit { animation:shake .5s; }
+  .counter { text-align:right; color:#d9c8ff; font-size:.95rem; }
+  .audiobtns { position:fixed; right:14px; bottom:14px; z-index:9; display:flex; flex-direction:column; gap:12px; }
+  .mute { width:52px; height:52px; border-radius:50%; font-size:1.4rem; padding:0; margin:0; box-shadow:0 5px 0 var(--ink); }
+  .btn.sm { font-size:.95rem; padding:10px 18px; box-shadow:0 5px 0 var(--ink); margin:6px 0 10px; }
+  .btn.ghost.dark { color:#6a4f8c; border-color:#c9b8e6; }
+  .qmodal { position:fixed; inset:0; z-index:20; background:rgba(15,5,40,.78); display:flex; align-items:flex-start; justify-content:center; overflow-y:auto; padding:24px 14px; }
+  .qbox { width:100%; max-width:640px; margin:0; text-align:left; }
+  .qbox input, .qbox textarea { font-size:1.1rem; }
+  .qbox textarea { min-height:84px; }
+  .qhelp { color:#6a4f8c; font-size:1rem; margin:6px 0; }
+  .qitem { display:flex; justify-content:space-between; gap:12px; align-items:center; border-top:3px dashed #d8c8f0; padding:10px 0; }
+  .qitem span { color:#6a4f8c; }
+  .qitem button { flex:none; width:36px; height:36px; border-radius:50%; border:3px solid var(--ink); background:var(--pink); color:#fff; font-weight:700; cursor:pointer; }
+
+  /* ---------- avatars ---------- */
+  .av { --c:var(--pink); width:var(--s,64px); height:var(--s,64px); border-radius:50%; background:var(--c); border:4px solid var(--ink); box-shadow:0 4px 0 var(--ink);
+        display:grid; place-items:center; font-size:calc(var(--s,64px) * .55); position:relative; flex:none; transition:transform .2s; }
+  .av.done { transform:scale(1.08); }
+  .av.done::after { content:"✓"; position:absolute; right:-8px; bottom:-8px; width:28px; height:28px; border-radius:50%; background:var(--lime); color:var(--ink);
+                    border:3px solid var(--ink); font-size:16px; display:grid; place-items:center; font-family:var(--display); animation:pop .35s cubic-bezier(.3,1.8,.5,1); }
+  .av.xs { --s:34px; border-width:3px; box-shadow:0 2px 0 var(--ink); } .av.sm { --s:44px; } .av.lg { --s:92px; } .av.xl { --s:120px; }
+  .pgrid { display:flex; flex-wrap:wrap; gap:18px 16px; justify-content:center; margin:20px 0; }
+  .pcard { display:flex; align-items:center; gap:12px; background:var(--cream); color:var(--ink); border:4px solid var(--ink); border-radius:999px; box-shadow:0 6px 0 var(--ink);
+           padding:8px 22px 8px 8px; font-family:var(--display); font-size:1.25rem; animation:pop .5s cubic-bezier(.3,1.7,.5,1) both; }
+  .pcard:nth-child(odd) { transform:rotate(-2deg); } .pcard:nth-child(even) { transform:rotate(2deg); }
+  .avrow { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; margin:22px 0 8px; }
+  @keyframes pop { from { transform:scale(0) rotate(-12deg); opacity:0; } }
+  @keyframes fadein { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+
+  /* ---------- room code / lobby ---------- */
+  .codewrap { display:flex; justify-content:center; gap:clamp(8px,2vw,18px); margin:14px 0 8px; }
+  .codewrap b { font-family:var(--display); font-weight:400; font-size:clamp(3rem,13vw,7.5rem); line-height:1; width:1.05em; padding:.12em 0 .06em; text-align:center; color:var(--ink);
+                border:5px solid var(--ink); border-radius:18px; box-shadow:0 9px 0 var(--ink); animation:pop .5s cubic-bezier(.3,1.7,.5,1) both; }
+  .codewrap b:nth-child(1) { background:var(--yellow); transform:rotate(-3deg); }
+  .codewrap b:nth-child(2) { background:var(--cyan); transform:rotate(2deg); animation-delay:.08s; }
+  .codewrap b:nth-child(3) { background:var(--pink); transform:rotate(-2deg); animation-delay:.16s; }
+  .codewrap b:nth-child(4) { background:var(--lime); transform:rotate(3deg); animation-delay:.24s; }
+  .url { display:inline-block; background:rgba(0,0,0,.28); border-radius:999px; padding:8px 20px; font-size:1.2rem; margin-top:10px; }
+  .rounds { display:flex; justify-content:center; align-items:center; gap:10px; margin:6px 0; }
+  .rchip { font-family:var(--display); font-size:1.1rem; width:54px; height:54px; border-radius:16px; border:4px solid var(--ink); background:rgba(255,255,255,.14); color:#fff; cursor:pointer; box-shadow:0 4px 0 var(--ink); }
+  .rchip.on { background:var(--yellow); color:var(--ink); transform:translateY(-3px) rotate(-3deg); }
+  .howto { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin:26px 0 10px; }
+  .howto div { background:rgba(0,0,0,.26); border-radius:18px; padding:12px 18px; max-width:290px; font-size:1.05rem; text-align:left; }
+  .howto b { font-family:var(--display); font-weight:400; color:var(--yellow); display:block; font-size:.95rem; }
+
+  /* ---------- question & timer ---------- */
+  .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .pill { font-family:var(--display); background:var(--ink); color:var(--yellow); border-radius:999px; padding:8px 18px; font-size:.95rem; }
+  .pill.dbl { background:linear-gradient(90deg,var(--pink),var(--orange),var(--yellow),var(--pink)); background-size:300% 100%; color:var(--ink); animation:shine 2s linear infinite; }
+  @keyframes shine { to { background-position:-300% 0; } }
+  .question { position:relative; font-weight:700; font-size:clamp(1.5rem,4.2vw,3rem); line-height:1.2; text-align:center; padding:clamp(22px,4vw,40px); animation:slam .5s cubic-bezier(.2,1.5,.4,1) both; }
+  .question .cat { position:absolute; top:-18px; left:50%; transform:translateX(-50%) rotate(-2deg); font-family:var(--display); font-size:.85rem; letter-spacing:2px; background:var(--pink); color:#fff; border:3px solid var(--ink); border-radius:999px; padding:4px 16px; white-space:nowrap; text-transform:uppercase; }
+  .blank { display:inline-block; min-width:2.6em; padding:0 .35em; border-radius:10px; background:var(--yellow); border:4px dashed var(--ink); animation:glow 1.2s ease-in-out infinite; transform:rotate(-1.5deg); font-family:var(--display); font-weight:400; }
+  @keyframes glow { 50% { background:#fff3a0; transform:rotate(1.5deg) scale(1.06); } }
+  .filled { display:inline-block; padding:0 .35em; border-radius:10px; background:var(--lime); border:4px solid var(--ink); animation:slam .6s cubic-bezier(.2,1.5,.4,1) both; transform:rotate(-1.5deg); }
+  @keyframes slam { from { transform:scale(.5) rotate(-4deg); opacity:0; } }
+  .ring { --s:90px; position:relative; width:var(--s); height:var(--s); display:inline-grid; place-items:center; }
+  .ring.big { --s:120px; }
+  .ring svg { position:absolute; inset:0; transform:rotate(-90deg); }
+  .ring circle { fill:var(--ink); stroke-width:10; }
+  .ring .bg { stroke:rgba(255,255,255,.18); }
+  .ring .fg { stroke:var(--lime); stroke-linecap:round; stroke-dasharray:100; stroke-dashoffset:0; transition:stroke-dashoffset .5s linear, stroke .3s; }
+  .ring.hurry .fg { stroke:var(--pink); } .ring.hurry span { color:var(--pink); animation:thump .5s infinite; }
+  .ring span { position:relative; font-family:var(--display); font-size:calc(var(--s) * .42); }
+  @keyframes thump { 50% { transform:scale(1.2); } }
+  .status { margin:6px 0; font-size:1.3rem; color:#e6d9ff; }
+  .status b { color:var(--yellow); }
+
+  /* ---------- voting choices ---------- */
+  .choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:6px 22px; margin-top:30px; }
+  .choice { --c:var(--cyan); display:flex; align-items:center; gap:16px; text-align:left; font-weight:700; font-size:clamp(1.3rem,2.6vw,2rem); color:var(--ink);
+            background:var(--cream); border:4px solid var(--ink); border-radius:22px; box-shadow:0 8px 0 var(--ink); padding:16px 22px 16px 16px; margin:12px 0; animation:slam .45s cubic-bezier(.2,1.5,.4,1) both; overflow-wrap:anywhere; }
+  .letter { font-family:var(--display); flex:none; width:54px; height:54px; border-radius:16px; background:var(--c); border:4px solid var(--ink); display:grid; place-items:center; font-size:1.5rem; }
+  button.choice { width:100%; font-family:var(--body); cursor:pointer; transition:transform .08s, box-shadow .08s; }
+  button.choice:active { transform:translateY(7px); box-shadow:0 1px 0 var(--ink); }
+  button.choice:disabled { opacity:.6; }
+
+  /* ---------- the big reveal ---------- */
+  @keyframes slamf { from { transform:scale(.5) rotate(-4deg); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes popf { from { transform:scale(0) rotate(-12deg); opacity:0; } to { transform:none; opacity:1; } }
+  .rv { position:relative; display:flex; align-items:center; gap:18px; flex-wrap:wrap; opacity:0; animation:slamf .55s cubic-bezier(.2,1.5,.4,1) forwards; animation-delay:var(--d); }
+  .rv .main { flex:1; min-width:200px; }
+  .rv .text { font-size:clamp(1.3rem,3vw,2.2rem); font-weight:700; line-height:1.15; overflow-wrap:anywhere; }
+  .rv .by { display:flex; align-items:center; gap:8px; color:#6a4f8c; font-size:1.05rem; margin-top:6px; }
+  .rv .side { text-align:right; min-width:150px; }
+  .rv .vot { display:flex; justify-content:flex-end; margin-bottom:6px; }
+  .rv .vot .av { margin-left:-10px; opacity:0; animation:popf .4s cubic-bezier(.3,1.8,.5,1) forwards; animation-delay:calc(var(--d) + .5s + var(--k) * .22s); }
+  .rv .pts { font-family:var(--display); background:var(--ink); color:var(--yellow); border-radius:12px; padding:6px 12px; font-size:1.2rem; display:inline-block; }
+  .rv .nobody { color:#6a4f8c; font-size:1.05rem; }
+  .stamp { font-family:var(--display); border:4px solid; border-radius:10px; padding:2px 12px; transform:rotate(-8deg); font-size:1rem; letter-spacing:2px; display:inline-block; animation:stampin .35s cubic-bezier(.3,1.6,.5,1) both; animation-delay:calc(var(--d) + .25s); opacity:0; animation-fill-mode:forwards; }
+  .stamp.lie { color:var(--red); border-color:var(--red); }
+  .stamp.truth { color:var(--green); border-color:var(--green); font-size:1.35rem; }
+  @keyframes stampin { from { transform:scale(3) rotate(-30deg); opacity:0; } to { transform:rotate(-8deg); opacity:1; } }
+  .rv.truthcard { background:#d6ffe6; border-width:5px; box-shadow:0 8px 0 var(--ink), 0 0 0 6px var(--lime); }
+  .rv.truthcard .text { font-size:clamp(1.6rem,3.6vw,2.8rem); }
+  .later { opacity:0; animation:fadein .6s forwards; animation-delay:var(--d); }
+
+  .bars { margin:12px 0; }
+  .bar { display:flex; align-items:center; gap:14px; margin:12px 0; }
+  .bar .name { width:clamp(90px,16vw,170px); font-family:var(--display); font-size:1.05rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .bar .track { flex:1; height:42px; background:rgba(0,0,0,.3); border-radius:999px; border:4px solid var(--ink); overflow:hidden; }
+  .bar .fill { height:100%; min-width:12px; background:var(--c); border-right:4px solid var(--ink); border-radius:999px; width:0; animation:grow 1s var(--bd,.4s) cubic-bezier(.2,.9,.3,1) forwards; }
+  @keyframes grow { to { width:var(--w); } }
+  .bar .sc { width:84px; text-align:right; font-family:var(--display); color:var(--yellow); font-size:1.2rem; }
+  .bar .gain { position:absolute; }
+  .plus { color:var(--lime); font-size:.8em; margin-left:4px; }
+
+  /* ---------- final ---------- */
+  .winner { font-family:var(--display); font-size:clamp(2rem,8vw,4.6rem); line-height:1.05; margin:10px 0; text-shadow:0 5px 0 var(--ink); animation:slam .7s cubic-bezier(.2,1.5,.4,1) both; }
+  .podium { display:flex; justify-content:center; align-items:flex-end; gap:clamp(8px,2vw,22px); margin:30px 0 10px; }
+  .step { display:flex; flex-direction:column; align-items:center; width:clamp(90px,24vw,200px); animation:rise .8s cubic-bezier(.2,1.2,.4,1) both; }
+  .step .nm { font-family:var(--display); font-size:1.1rem; line-height:1.5; margin:6px 0 4px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .step .blk { width:100%; border:4px solid var(--ink); border-bottom:0; border-radius:18px 18px 0 0; display:grid; align-content:start; justify-items:center; padding-top:10px; font-family:var(--display); color:var(--ink); background:var(--c); }
+  .step .blk b { font-size:2rem; font-weight:400; } .step .blk small { font-size:1rem; }
+  @keyframes rise { from { transform:translateY(120px); opacity:0; } }
+  .awards { display:flex; flex-wrap:wrap; gap:16px; justify-content:center; margin:26px 0; }
+  .award { max-width:330px; flex:1 1 260px; display:flex; align-items:center; gap:14px; text-align:left; animation:fadein .7s both; margin:0; }
+  .award .t { font-family:var(--display); font-size:.8rem; line-height:1.4; color:var(--pink); margin-bottom:2px; }
+  .award .n { font-size:1.4rem; font-weight:700; } .award .d { color:#6a4f8c; font-size:1rem; }
+  .confetti { position:fixed; top:-20px; width:12px; height:18px; z-index:5; pointer-events:none; animation:fall linear forwards; }
+  @keyframes fall { to { transform:translateY(110vh) rotate(720deg); } }
+
+  /* ---------- phone ---------- */
+  .me { display:flex; align-items:center; gap:12px; background:rgba(0,0,0,.28); border-radius:999px; padding:6px 20px 6px 6px; margin-bottom:18px; }
+  .me b { font-family:var(--display); font-weight:400; font-size:1.1rem; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .me .sc { font-family:var(--display); color:var(--yellow); }
+  .wait { text-align:center; padding:26px 16px; }
+  .wait .big { font-size:1.6rem; font-weight:700; }
+  .dots i { display:inline-block; width:12px; height:12px; margin:0 4px; border-radius:50%; background:var(--yellow); animation:dot 1s infinite; }
+  .dots i:nth-child(2) { animation-delay:.15s; } .dots i:nth-child(3) { animation-delay:.3s; }
+  @keyframes dot { 50% { transform:translateY(-10px); } }
+  .bignum { font-family:var(--display); font-size:clamp(4rem,22vw,8rem); line-height:1; color:var(--yellow); text-shadow:0 6px 0 var(--ink); }
+  .outcome { display:flex; align-items:center; gap:12px; border:4px solid var(--ink); border-radius:18px; box-shadow:0 5px 0 var(--ink); padding:14px 16px; margin:14px 0; font-size:1.25rem; font-weight:700; text-align:left; color:var(--ink); animation:slam .5s cubic-bezier(.2,1.5,.4,1) both; }
+  .outcome.win { background:var(--lime); } .outcome.lose { background:#ffb3c7; } .outcome.meh { background:var(--cream); }
+  .outcome .e { font-size:2rem; }
+  .foot { margin-top:34px; text-align:center; }
+  @media (max-width:560px) { .card { padding:16px; } .rv .side { text-align:left; } .rv .vot { justify-content:flex-start; margin-left:10px; } }
+  @media (prefers-reduced-motion:reduce) { *,*::before { animation-duration:.01s !important; animation-iteration-count:1 !important; } }
+</style>
+</head>
+<body>
+<div class="spots"><i></i><i></i></div>
+<div id="app"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const app = $('#app');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const api = (action, data = {}) =>
+  fetch('/api/game', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ action, ...data }) })
+    .then((r) => r.json());
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem('pg') || 'null'); } catch (e) { return null; } },
+  set(v) { try { v ? localStorage.setItem('pg', JSON.stringify(v)) : localStorage.removeItem('pg'); } catch (e) {} },
+};
+
+/* ---------- audio: quirky sound effects + a synthesized background song (host screen only; no audio files needed) ---------- */
+const AUDIO = (() => {
+  let ctx = null, sfxG = null, musG = null, noiseBuf = null;
+  const st = { sfx: true, music: true };
+  const get = () => {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      sfxG = ctx.createGain(); sfxG.gain.value = 0.9; sfxG.connect(ctx.destination);
+      musG = ctx.createGain(); musG.gain.value = 0.5; musG.connect(ctx.destination);
+      noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  };
+  return { st, get, out: (k) => { get(); return k === 'music' ? musG : sfxG; }, noise: () => { get(); return noiseBuf; } };
+})();
+
+// one oscillator note with a pitch glide and a snappy envelope
+const voice = (dest, type, f1, f2, t, dur, vol, atk = 0.005) => {
+  const c = AUDIO.get(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.setValueAtTime(f1, t);
+  if (f2 && f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + atk);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + 0.03);
+};
+// filtered noise burst (drums, whooshes). f1->f2 sweeps a band-pass; otherwise hp/lp.
+const noiseHit = (dest, t, dur, vol, hp, lp, f2) => {
+  const c = AUDIO.get(), s = c.createBufferSource(), g = c.createGain();
+  s.buffer = AUDIO.noise();
+  let node = s;
+  if (f2) {
+    const b = c.createBiquadFilter(); b.type = 'bandpass'; b.Q.value = 1.2;
+    b.frequency.setValueAtTime(hp, t); b.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    node.connect(b); node = b;
+  } else {
+    const h = c.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = hp;
+    const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lp;
+    node.connect(h); h.connect(l); node = l;
+  }
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  node.connect(g); g.connect(dest);
+  s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.03);
+};
+const kick = (d, t, v) => voice(d, 'sine', 150, 45, t, 0.15, v);
+const snare = (d, t, v) => { noiseHit(d, t, 0.13, v, 1400, 9000); voice(d, 'triangle', 200, 120, t, 0.08, v * 0.6); };
+const hat = (d, t, v) => noiseHit(d, t, 0.04, v, 7000, 16000);
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+const SFX = (() => {
+  const go = (fn, when = 0) => {
+    if (!AUDIO.st.sfx) return;
+    try { const c = AUDIO.get(); fn(c.currentTime + when, AUDIO.out('sfx')); } catch (e) {}
+  };
+  return {
+    pop() { go((t, d) => { voice(d, 'triangle', 520, 520, t, 0.12, 0.14); voice(d, 'triangle', 780, 780, t + 0.06, 0.12, 0.12); }); },
+    boing() { go((t, d) => { voice(d, 'sine', 160, 560, t, 0.16, 0.3); voice(d, 'sine', 560, 150, t + 0.16, 0.4, 0.28); voice(d, 'triangle', 320, 1100, t, 0.16, 0.08); }); },
+    tick() { go((t, d) => voice(d, 'square', 1000, 1000, t, 0.05, 0.05)); },
+    whoosh() { go((t, d) => noiseHit(d, t, 0.45, 0.6, 300, 0, 5000)); },
+    slideUp() { go((t, d) => { voice(d, 'sine', 300, 1700, t, 0.45, 0.16); voice(d, 'sine', 600, 3400, t, 0.45, 0.04); }); },
+    oops() { go((t, d) => { voice(d, 'sine', 1500, 260, t, 0.55, 0.16); voice(d, 'triangle', 750, 130, t, 0.55, 0.08); }); },
+    bonk() { go((t, d) => { voice(d, 'sine', 320, 70, t, 0.16, 0.4); noiseHit(d, t, 0.05, 0.12, 800, 4000); }); },
+    honk() { go((t, d) => { voice(d, 'square', 207, 207, t, 0.28, 0.1); voice(d, 'square', 220, 220, t, 0.28, 0.1); voice(d, 'sawtooth', 110, 110, t, 0.28, 0.08); }); },
+    drum() { go((t, d) => { for (let i = 0; i < 18; i++) noiseHit(d, t + i * 0.075, 0.07, 0.04 + i * 0.012, 400, 4000); kick(d, t + 1.4, 0.7); }); },
+    ding() { go((t, d) => [784, 988, 1175, 1568].forEach((f, i) => { voice(d, 'triangle', f, f, t + i * 0.08, 0.6, 0.14); voice(d, 'sine', f * 2, f * 2, t + i * 0.08, 0.4, 0.04); })); },
+    buzz() { go((t, d) => { voice(d, 'sawtooth', 110, 90, t, 0.7, 0.16); voice(d, 'square', 116, 96, t, 0.7, 0.08); }); },
+    sad() { go((t, d) => { [311, 293, 277].forEach((f, i) => voice(d, 'sawtooth', f, f * 0.98, t + i * 0.3, 0.28, 0.08));
+      voice(d, 'sawtooth', 261, 233, t + 0.9, 1.0, 0.09); voice(d, 'sawtooth', 264, 230, t + 0.9, 1.0, 0.06); }); },
+    fanfare() { go((t, d) => [523, 659, 784, 659, 784, 1047].forEach((f, i) => { voice(d, 'square', f, f, t + i * 0.14, 0.34, 0.08); voice(d, 'triangle', f / 2, f / 2, t + i * 0.14, 0.34, 0.12); })); },
+    cheer() { go((t, d) => { noiseHit(d, t, 1.2, 0.5, 700, 0, 3200); noiseHit(d, t + 0.1, 1.0, 0.3, 1500, 0, 2500); }); },
+  };
+})();
+
+const MUSIC = (() => {
+  const M = {
+    // bouncy cartoon oom-pah (lobby, scoreboards, finale)
+    party: {
+      bpm: 128, roots: [48, 45, 41, 43], chords: [[60, 64, 67], [57, 60, 64], [57, 60, 65], [59, 62, 67]],
+      lead: { 0:76,2:79,4:76,6:72,8:74,10:76,12:74, 16:72,18:76,20:81,22:79,24:76,26:72,28:74, 32:81,34:84,36:81,38:77,40:79,42:81,44:79,46:77, 48:74,50:79,52:83,54:81,56:79,58:78,60:79 },
+      play(d, t, s, sd) {
+        const bar = s >> 4, i = s & 15, r = this.roots[bar];
+        if (i === 0 || i === 8) voice(d, 'triangle', mtof(r), 0, t, sd * 3, 0.5);
+        if (i === 4 || i === 12) voice(d, 'triangle', mtof(r + 7), 0, t, sd * 3, 0.42);
+        if (i === 14) voice(d, 'triangle', mtof(r + 12), 0, t, sd * 1.5, 0.3);
+        if (i % 4 === 2) this.chords[bar].forEach((n) => voice(d, 'square', mtof(n), 0, t, sd * 1.4, 0.035));
+        const n = this.lead[s];
+        if (n) { voice(d, 'square', mtof(n), 0, t, sd * 1.8, 0.07); voice(d, 'sine', mtof(n + 12), 0, t, sd * 1.2, 0.04); }
+        if (i === 0 || i === 8 || (i === 10 && bar % 2)) kick(d, t, 0.5);
+        if (i === 4 || i === 12) snare(d, t, 0.2);
+        if (bar === 3 && i >= 13) snare(d, t, 0.1);
+        if (i % 2 === 0) hat(d, t, i % 4 === 2 ? 0.07 : 0.035);
+      },
+    },
+    // sneaky pizzicato (while players write their lies)
+    think: {
+      bpm: 104, roots: [48, 48, 44, 43],
+      lead: { 0:72,3:75,6:79,8:75,10:74,12:72, 16:72,19:75,22:79,24:80,26:79,28:75,30:74, 32:80,35:84,38:80,40:77,42:75,44:72,46:75, 48:74,51:77,54:79,56:83,58:79,60:74,62:71 },
+      play(d, t, s, sd) {
+        const bar = s >> 4, i = s & 15, r = this.roots[bar];
+        if ([0, 3, 6, 8, 11, 14].includes(i)) voice(d, 'triangle', mtof(r + (i === 8 ? 12 : 0)), 0, t, sd * 1.4, 0.45);
+        const n = this.lead[s];
+        if (n) { voice(d, 'triangle', mtof(n), 0, t, sd * 1.3, 0.24); voice(d, 'sine', mtof(n + 12), 0, t, sd * 0.6, 0.05); }
+        if (i % 4 === 2) voice(d, 'square', 1500, 0, t, 0.03, 0.035);
+        if (i === 4 || i === 12) voice(d, 'square', 900, 0, t, 0.02, 0.04);
+        if (i === 0 || i === 10) kick(d, t, 0.32);
+      },
+    },
+    // driving game-show tension (while voting)
+    vote: {
+      bpm: 140, roots: [50, 46, 48, 45], iv: [[0, 3, 7], [0, 4, 7], [0, 4, 7], [0, 4, 7]],
+      play(d, t, s, sd) {
+        const bar = s >> 4, i = s & 15, r = this.roots[bar], iv = this.iv[bar];
+        if (i % 2 === 0) voice(d, 'square', mtof(r + (i % 4 === 2 ? 12 : 0)), 0, t, sd * 1.6, 0.15);
+        voice(d, 'square', mtof(r + 24 + iv[[0, 1, 2, 1][i % 4]]), 0, t, sd * 0.9, 0.035);
+        if (i % 4 === 0) kick(d, t, 0.5);
+        if (i === 4 || i === 12) snare(d, t, 0.22);
+        if (i % 4 === 2) hat(d, t, 0.07); else if (i % 2 === 0) hat(d, t, 0.03);
+        if (bar === 3 && i >= 12) snare(d, t, 0.12);
+      },
+    },
+  };
+  let cfg = null, timer = null, next = 0, step = 0, name = 'off';
+  const pump = () => {
+    if (!cfg || !AUDIO.st.music) return;
+    try {
+      const c = AUDIO.get(), sd = 60 / cfg.bpm / 4;
+      if (next < c.currentTime) next = c.currentTime + 0.05;
+      while (next < c.currentTime + 0.2) { cfg.play(AUDIO.out('music'), next, step % 64, sd); next += sd; step++; }
+    } catch (e) {}
+  };
+  return {
+    get name() { return name; },
+    set(n) {
+      if (n === name) return;
+      name = n; step = 0;
+      if (n === 'off') { cfg = null; return; }
+      cfg = M[n];
+      try { next = AUDIO.get().currentTime + 0.05; } catch (e) {}
+      if (!timer) timer = setInterval(pump, 50);
+    },
+  };
+})();
+
+const AVATARS = ['🦊','🐙','🦄','🐸','🐼','🦖','🐯','🐵','🦉','🐳','🦋','🐲'];
+const COLORS = ['#ff3d81','#00c2ff','#ffd400','#7cff4f','#ff8a00','#b85cff','#00e0b0','#ff6b6b','#6f8bff','#ff9ee0','#d4ff3a','#ff7ad9'];
+const col = (i) => COLORS[(i || 0) % COLORS.length];
+const av = (p, cls = '') => `<div class="av ${cls}" id="av-${p.id || ''}" style="--c:${col(p.av)}">${AVATARS[(p.av || 0) % AVATARS.length]}</div>`;
+const logo = (t) => [...t].map((c, i) => c === ' ' ? '<span class="sp"></span>'
+  : `<span style="color:${col([0,1,2,3,4][i % 5])};--r:${(i % 2 ? 1 : -1) * (2 + (i % 3))}deg;--i:${i}">${c}</span>`).join('');
+const ring = (big) => `<div class="ring ${big ? 'big' : ''}" id="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="43"/><circle class="fg" id="rfg" cx="50" cy="50" r="43" pathLength="100"/></svg><span id="timer"></span></div>`;
+const dots = '<span class="dots"><i></i><i></i><i></i></span>';
+const TOTALS = { answering: 75, voting: 30 };
+const qhtml = (q, fill) => esc(q).replace(/_{3,}/g, fill ? `<span class="filled">${esc(fill)}</span>` : '<span class="blank">?????</span>');
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+let sess = store.get(), S = null, skew = 0, lastKey = '', advancing = false, pollId = null, tickId = null;
+let rounds = 5, timers = [], lastSec = -1;
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+// Only rebuild the DOM when the "view key" changes, so typing isn't wiped by polling.
+function show(key, html, after) {
+  if (key === lastKey) return;
+  lastKey = key;
+  timers.forEach(clearTimeout); timers = [];
+  app.innerHTML = html;
+  window.scrollTo(0, 0);
+  if (after) after();
+}
+
+function confetti(n = 90) {
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.style.cssText = `left:${Math.random() * 100}vw;background:${col(i)};animation-duration:${2.5 + Math.random() * 3}s;animation-delay:${Math.random() * 1.2}s;transform:rotate(${Math.random() * 360}deg)`;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 8000);
+  }
+}
+
+function home(msg = '') {
+  clearInterval(pollId); clearInterval(tickId); sess = null; S = null; store.set(null);
+  const m = $('#audiobtns'); if (m) m.remove();
+  MUSIC.set('off'); lastLobbyN = 0; closeQ();
+  const preCode = (new URLSearchParams(location.search).get('code') || '').toUpperCase().slice(0, 4);
+  lastKey = '';
+  show('home', `
+    <div class="center">
+      <div class="logo">${logo('TOTAL')}<br>${logo('BLUFF')}</div>
+      <p class="tag">Fool your friends. Find the truth. 🤥</p>
+    </div>
+    <div class="card" style="max-width:480px;margin:24px auto">
+      <div class="label" style="color:var(--pink)">Got a room code?</div>
+      <input id="code" class="codein" placeholder="CODE" maxlength="4" value="${esc(preCode)}" autocapitalize="characters" autocomplete="off">
+      <input id="name" placeholder="Your name" maxlength="14" autocomplete="off">
+      <button id="join" class="btn pink block">Join the party</button>
+      <div id="err" class="err" style="color:#c2185b">${esc(msg)}</div>
+    </div>
+    <div class="center" style="margin-top:34px">
+      <p class="small">On the big screen? Start a room and let everyone join on their phones.</p>
+      <button id="host" class="btn cyan">Host a game</button>
+    </div>`, () => {
+    $('#code').oninput = (e) => (e.target.value = e.target.value.toUpperCase());
+    $('#join').onclick = async () => {
+      const r = await api('join', { code: $('#code').value, name: $('#name').value });
+      if (r.error) return ($('#err').textContent = r.error);
+      sess = { role:'player', code:r.code, playerId:r.playerId, token:r.token };
+      store.set(sess); begin();
+    };
+    $('#host').onclick = async () => {
+      const r = await api('create');
+      if (r.error) return ($('#err').textContent = r.error);
+      sess = { role:'host', code:r.code, hostKey:r.hostKey };
+      store.set(sess); begin();
+    };
+  });
+}
+
+function begin() {
+  lastKey = '';
+  if (sess.role === 'host' && !$('#audiobtns')) {
+    const w = document.createElement('div');
+    w.id = 'audiobtns'; w.className = 'audiobtns';
+    w.innerHTML = '<button class="btn mute" id="mus" title="Music on/off">🎵</button><button class="btn mute" id="sfx" title="Sound effects on/off">🔊</button>';
+    document.body.appendChild(w);
+    const flip = (id, key, on, off) => ($(id).onclick = () => { AUDIO.st[key] = !AUDIO.st[key]; $(id).textContent = AUDIO.st[key] ? on : off; $(id).style.opacity = AUDIO.st[key] ? 1 : .55; });
+    flip('#mus', 'music', '🎵', '🎵'); flip('#sfx', 'sfx', '🔊', '🔇');
+    document.addEventListener('pointerdown', () => { try { AUDIO.get(); } catch (e) {} });
+  }
+  poll();
+  pollId = setInterval(poll, 2000);
+  tickId = setInterval(tick, 500);
+}
+
+async function poll() {
+  if (!sess) return;
+  let s;
+  try { s = await api('state', { code: sess.code, playerId: sess.playerId, token: sess.token }); } catch (e) { return; }
+  if (s.error) { if (/not found/i.test(s.error)) home('That game has ended.'); return; }
+  S = s; skew = s.now - Date.now();
+  if (sess.role === 'host') { renderHost(s); autoAdvance(s); } else renderPlayer(s);
+  tick();
+}
+
+function tick() {
+  const t = $('#timer');
+  if (!t || !S || !S.deadline) return;
+  const left = Math.max(0, (S.deadline - (Date.now() + skew)) / 1000), sec = Math.ceil(left);
+  t.textContent = sec;
+  const fg = $('#rfg');
+  if (fg) fg.style.strokeDashoffset = 100 - 100 * Math.min(1, left / (TOTALS[S.phase] || 60));
+  $('#ring').classList.toggle('hurry', left <= 10);
+  if (sess.role === 'host' && sec <= 5 && sec > 0 && sec !== lastSec) SFX.tick();
+  lastSec = sec;
+}
+
+async function doAdvance(s) {
+  if (advancing) return;
+  advancing = true;
+  try {
+    const r = await api('advance', { code: sess.code, hostKey: sess.hostKey, from: s.phase, round: s.round, rounds });
+    if (r.error) alert(r.error);
+  } finally { advancing = false; poll(); }
+}
+
+function autoAdvance(s) {
+  if (advancing) return;
+  const over = s.deadline && s.deadline - (Date.now() + skew) <= 0;
+  if (s.phase === 'answering' && (over || s.players.every((p) => p.answered))) doAdvance(s);
+  if (s.phase === 'voting' && (over || s.players.every((p) => p.voted))) doAdvance(s);
+}
+
+function markDone(s, key) {
+  s.players.forEach((p) => {
+    const e = $('#av-' + p.id);
+    if (e) { if (p[key] && !e.classList.contains('done')) SFX.pop(); e.classList.toggle('done', !!p[key]); }
+  });
+}
+
+const footer = `<div class="foot"><button class="btn ghost" id="leave">Leave game</button></div>`;
+const wireLeave = () => { const b = $('#leave'); if (b) b.onclick = () => home(); };
+const board = (ps, baseDelay = 0, gains = {}) => {
+  const sorted = [...ps].sort((a, b) => b.score - a.score), max = Math.max(1, sorted[0] ? sorted[0].score : 1);
+  return `<div class="bars">${sorted.map((p, i) => `
+    <div class="bar">${av(p, 'sm')}<div class="name">${esc(p.name)}</div>
+      <div class="track"><div class="fill" style="--c:${col(p.av)};--w:${Math.max(4, (p.score / max) * 100)}%;--bd:${baseDelay + i * .12}s"></div></div>
+      <div class="sc">${p.score}${gains[p.id] ? `<span class="plus">+${gains[p.id]}</span>` : ''}</div></div>`).join('')}</div>`;
+};
+const roundPill = (s) => `<span class="pill">Round ${s.round} / ${s.totalRounds}</span>${s.round === s.totalRounds ? '<span class="pill dbl">⚡ Double points</span>' : ''}`;
+const qcard = (s, fill) => `<div class="card question" style="margin-top:34px"><span class="cat">${esc(s.cat || 'Fact')}</span>${qhtml(s.prompt, fill)}</div>`;
+
+// ---------------- HOST (big screen) ----------------
+function renderHost(s) {
+  const info = `<div class="topbar"><div style="display:flex;gap:10px;flex-wrap:wrap">${roundPill(s)}</div><span class="pill">${esc(sess.code)}</span></div>`;
+  if (s.phase === 'lobby') {
+    const names = s.players.map((p) => p.name).join('|');
+    show(`h-lobby-${names}-${rounds}-${customQ.length}`, `
+      <div class="center">
+        <div class="label">Join at <b style="color:#fff">${esc(location.host)}</b> with code</div>
+        <div class="codewrap">${[...sess.code].map((c) => `<b>${esc(c)}</b>`).join('')}</div>
+        <div class="url">${esc(location.origin)}/?code=${esc(sess.code)}</div>
+        <div class="howto">
+          <div><b>1 · Lie</b>You get a real-fact question with a blank. Invent the most believable fake answer.</div>
+          <div><b>2 · Guess</b>Everyone picks which answer is the truth. Can't pick your own!</div>
+          <div><b>3 · Score</b>+1000 for the truth. +500 for each friend your lie fools.</div>
+        </div>
+        ${s.players.length
+          ? `<div class="pgrid">${s.players.map((p) => `<div class="pcard">${av(p, 'sm')}${esc(p.name)}</div>`).join('')}</div>`
+          : `<p class="small" style="margin:40px 0">Waiting for players ${dots}</p>`}
+        <div class="label" style="margin-top:12px">Rounds</div>
+        <div class="rounds">${[3, 5, 7, 10].map((n) => `<button class="rchip ${rounds === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
+        <button id="myq" class="btn cyan sm">✏️ My own questions (${customQ.length})</button><br>
+        <button id="start" class="btn pink" ${s.players.length < 3 ? 'disabled' : ''}>${s.players.length < 3 ? `Need ${plural(3 - s.players.length, 'more player')}` : "Let's bluff!"}</button>
+      </div>${footer}`, () => {
+      MUSIC.set('party');
+      if (s.players.length > lastLobbyN && lastLobbyN > 0) SFX.boing();
+      lastLobbyN = s.players.length;
+      $('#myq').onclick = openQ;
+      $('#start').onclick = async () => { SFX.fanfare(); await pushQ(); doAdvance(S); };
+      document.querySelectorAll('.rchip').forEach((b) => (b.onclick = () => { rounds = +b.dataset.n; SFX.pop(); lastKey = ''; renderHost(S); }));
+      wireLeave();
+    });
+  } else if (s.phase === 'answering') {
+    show('h-ans-' + s.round, `${info}
+      ${qcard(s)}
+      <div class="center" style="margin-top:34px">
+        ${ring(true)}
+        <div class="status">Write your best <b>LIE</b> on your phone! 🤥</div>
+        <div class="avrow">${s.players.map((p) => av(p, 'lg')).join('')}</div>
+        <button id="skip" class="btn ghost">Skip to voting</button>
+      </div>${footer}`, () => { MUSIC.set('think'); SFX.whoosh(); $('#skip').onclick = () => doAdvance(S); wireLeave(); });
+    markDone(s, 'answered');
+  } else if (s.phase === 'voting') {
+    show('h-vote-' + s.round, `${info}
+      ${qcard(s)}
+      <div class="choices">${s.choices.map((c, i) => `<div class="choice" style="--c:${col(i + 1)};animation-delay:${i * .12}s"><div class="letter">${'ABCDEFGHIJKL'[i]}</div>${esc(c.text)}</div>`).join('')}</div>
+      <div class="center" style="margin-top:20px">
+        ${ring(false)}
+        <div class="status">Which one is the <b>TRUTH</b>? Vote on your phone!</div>
+        <div class="avrow">${s.players.map((p) => av(p, 'sm')).join('')}</div>
+        <button id="skip" class="btn ghost">Skip to results</button>
+      </div>${footer}`, () => { MUSIC.set('vote'); SFX.whoosh(); $('#skip').onclick = () => doAdvance(S); wireLeave(); });
+    markDone(s, 'voted');
+  } else if (s.phase === 'results') {
+    const t = s.tally, lies = t.entries.filter((e) => !e.truth), truth = t.entries.find((e) => e.truth);
+    const STEP = 1.5, base = 0.5 + lies.length * STEP + 1.5, foundIt = truth.voters.length > 0;
+    const voters = (e, d) => e.voters.length
+      ? `<div class="vot">${e.voters.map((v, k) => `<span style="--d:${d}s;--k:${k}">${av(v, 'sm')}</span>`).join('')}</div>` : '';
+    show('h-res-' + s.round, `${info}
+      ${qcard(s, truth.text)}
+      ${lies.map((e, i) => { const d = 0.5 + i * STEP, pts = e.voters.length * 500 * t.mult; return `
+        <div class="card rv" style="--d:${d}s">
+          <span class="stamp lie" style="--d:${d}s">LIE</span>
+          <div class="main"><div class="text">${esc(e.text)}</div>
+            <div class="by">written by ${e.authors.map((a) => `${av(a, 'xs')} ${esc(a.name)}`).join(' &amp; ') || '—'}</div></div>
+          <div class="side">${voters(e, d)}
+            ${e.voters.length ? `<span class="pts">FOOLED ${e.voters.length} · +${pts}</span>` : '<span class="nobody">Nobody fell for it 😬</span>'}</div>
+        </div>`; }).join('')}
+      <div class="card rv truthcard" style="--d:${base}s">
+        <span class="stamp truth" style="--d:${base}s">THE TRUTH</span>
+        <div class="main"><div class="text">${esc(truth.text)}</div></div>
+        <div class="side">${voters(truth, base)}
+          ${foundIt ? `<span class="pts">+${1000 * t.mult} each${t.mult > 1 ? ' ⚡' : ''}</span>` : '<span class="nobody">Nobody found it! 🙈</span>'}</div>
+      </div>
+      <div class="later" style="--d:${base + 1.8}s">
+        <h2 style="margin-top:34px">Scoreboard</h2>${board(s.players, base + 1.9, t.gains)}
+        <div class="center"><button id="next" class="btn pink">${s.round < s.totalRounds ? 'Next round' : 'Final results'}</button></div>
+      </div>${footer}`, () => {
+      $('#next').onclick = () => doAdvance(S); wireLeave();
+      MUSIC.set('off'); // let the reveal sound effects shine
+      lies.forEach((e, i) => { const d = (0.5 + i * STEP) * 1000; later(() => SFX.whoosh(), d); later(() => (e.voters.length ? SFX.honk() : SFX.bonk()), d + 450); });
+      later(() => SFX.drum(), (base - 1.2) * 1000);
+      later(() => {
+        document.body.classList.add('shake'); setTimeout(() => document.body.classList.remove('shake'), 700);
+        if (foundIt) { SFX.ding(); SFX.cheer(); confetti(50); } else SFX.sad();
+      }, base * 1000 + 150);
+      later(() => MUSIC.set('party'), (base + 3.2) * 1000);
+    });
+  } else if (s.phase === 'final') {
+    const sorted = [...s.players].sort((a, b) => b.score - a.score), top = sorted[0];
+    const order = [sorted[1], sorted[0], sorted[2]].filter(Boolean);
+    const heights = { 0: 190, 1: 130, 2: 90 };
+    const liar = [...s.players].sort((a, b) => b.fooled - a.fooled)[0];
+    const finder = [...s.players].sort((a, b) => b.found - a.found)[0];
+    const awards = [
+      liar && liar.fooled > 0 ? `<div class="card award" style="animation-delay:1.6s">${av(liar, 'lg')}<div><div class="t">😈 MASTER LIAR</div><div class="n">${esc(liar.name)}</div><div class="d">fooled ${plural(liar.fooled, 'player')} in total</div></div></div>` : '',
+      finder && finder.found > 0 ? `<div class="card award" style="animation-delay:2s">${av(finder, 'lg')}<div><div class="t">🎯 HUMAN LIE DETECTOR</div><div class="n">${esc(finder.name)}</div><div class="d">found the truth ${plural(finder.found, 'time')}</div></div></div>` : '',
+    ].join('');
+    show('h-final', `
+      <div class="center">
+        <div class="label">And the best bluffer is…</div>
+        <div class="winner">🏆 ${esc(top ? top.name : '')}!</div>
+        <div class="podium">${order.map((p) => { const rank = sorted.indexOf(p);
+          return `<div class="step" style="animation-delay:${(2 - rank) * .4}s">${av(p, rank === 0 ? 'xl' : 'lg')}<div class="nm">${esc(p.name)}</div>
+            <div class="blk" style="--c:${col(p.av)};height:${heights[rank]}px"><b>${['🥇','🥈','🥉'][rank]}</b><small>${p.score}</small></div></div>`; }).join('')}</div>
+        <div class="awards">${awards}</div>
+        ${sorted.length > 3 ? `<div style="max-width:700px;margin:10px auto">${board(sorted.slice(3))}</div>` : ''}
+        <button id="again" class="btn cyan" style="margin-top:20px">Play again</button>
+      </div>`, () => { $('#again').onclick = () => home(); MUSIC.set('party'); SFX.fanfare(); SFX.cheer(); confetti(); later(confetti, 2500); });
+  }
+}
+
+// ---------------- HOST: write your own questions ----------------
+let customQ = (() => { try { return JSON.parse(localStorage.getItem('pg_q') || '[]'); } catch (e) { return []; } })();
+let lastLobbyN = 0;
+const saveQ = () => { try { localStorage.setItem('pg_q', JSON.stringify(customQ)); } catch (e) {} };
+async function pushQ() {
+  if (!sess || sess.role !== 'host') return;
+  const r = await api('setq', { code: sess.code, hostKey: sess.hostKey, questions: customQ });
+  if (r.error) alert(r.error);
+}
+function closeQ() { const m = $('#qmodal'); if (m) m.remove(); }
+function openQ() {
+  if ($('#qmodal')) return;
+  const m = document.createElement('div');
+  m.id = 'qmodal'; m.className = 'qmodal';
+  m.innerHTML = `<div class="qbox card">
+      <div class="label" style="color:var(--pink)">✏️ Your own questions</div>
+      <p class="qhelp">Write a fact about your group (or anything!) with a blank <b>____</b> where the answer goes. Your questions are asked first, then random built-in ones. They're saved in this browser for next time.</p>
+      <textarea id="qq" maxlength="160" placeholder="Our cat Mochi is secretly afraid of ____."></textarea>
+      <button class="btn ghost dark" id="qblank" type="button">insert blank ____</button>
+      <input id="qa" maxlength="40" placeholder="The real answer (e.g. cucumbers)" autocomplete="off">
+      <input id="qalt" maxlength="100" placeholder="Also counts as the truth (optional, comma separated)" autocomplete="off">
+      <div id="qerr" class="err" style="color:#c2185b"></div>
+      <button class="btn pink sm" id="qadd">Add question</button>
+      <div id="qlist"></div>
+      <button class="btn sm" id="qdone">Done</button>
+    </div>`;
+  document.body.appendChild(m);
+  const list = () => {
+    $('#qlist').innerHTML = customQ.length
+      ? customQ.map((x, i) => `<div class="qitem"><div><b>${esc(x.q)}</b><br><span>→ ${esc(x.a)}${x.alts && x.alts.length ? ` (also: ${esc(x.alts.join(', '))})` : ''}</span></div><button data-i="${i}" title="Remove">✕</button></div>`).join('')
+      : '<p class="qhelp">No questions yet.</p>';
+    document.querySelectorAll('#qlist button').forEach((b) => (b.onclick = () => { customQ.splice(+b.dataset.i, 1); saveQ(); list(); lastKey = ''; if (S) renderHost(S); }));
+  };
+  list();
+  $('#qblank').onclick = () => {
+    const t = $('#qq'), p = t.selectionStart == null ? t.value.length : t.selectionStart;
+    t.value = t.value.slice(0, p) + '____' + t.value.slice(t.selectionEnd == null ? p : t.selectionEnd); t.focus();
+  };
+  $('#qadd').onclick = () => {
+    const q = $('#qq').value.replace(/\s+/g, ' ').trim(), a = $('#qa').value.replace(/\s+/g, ' ').trim();
+    const alts = $('#qalt').value.split(',').map((x) => x.trim()).filter(Boolean);
+    const err = (t) => ($('#qerr').textContent = t);
+    if (q.length < 8) return err('Write a longer question.');
+    if (!a) return err('Add the real answer.');
+    if (!/_{3,}/.test(q)) return err('Put a blank ____ in your question (use the insert button).');
+    if (customQ.length >= 20) return err('That\'s the maximum (20).');
+    customQ.push({ q, a, alts }); saveQ(); err('');
+    $('#qq').value = ''; $('#qa').value = ''; $('#qalt').value = '';
+    list(); SFX.pop(); lastKey = ''; if (S) renderHost(S);
+  };
+  $('#qdone').onclick = closeQ;
+  $('#qq').focus();
+}
+
+// ---------------- PLAYER (phone) ----------------
+function outcomes(s, me) {
+  const t = s.tally, out = [];
+  const picked = t.entries.find((e) => e.voters.some((v) => v.id === me.id));
+  if (!picked) out.push(['meh', '😴', "You didn't vote"]);
+  else if (picked.truth) out.push(['win', '🎯', 'You found the truth!']);
+  else out.push(['lose', '🤡', `You fell for ${picked.authors.map((a) => a.name).join(' & ')}'s lie`]);
+  const mine = t.entries.find((e) => !e.truth && e.authors.some((a) => a.id === me.id));
+  if (mine) out.push(mine.voters.length ? ['win', '😈', `Your lie fooled ${plural(mine.voters.length, 'player')}!`] : ['meh', '😬', 'Your lie fooled nobody']);
+  return out;
+}
+
+function renderPlayer(s) {
+  const me = s.me;
+  if (!me) return home('You were removed from that game.');
+  const mine = s.players.find((p) => p.id === me.id);
+  const head = `<div class="me">${av(mine, 'sm')}<b>${esc(mine.name)}</b><span class="sc">${mine.score}</span></div>`;
+  const rank = [...s.players].sort((a, b) => b.score - a.score).findIndex((p) => p.id === me.id) + 1;
+  const pills = `<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill">R${s.round}/${s.totalRounds}</span>${s.round === s.totalRounds ? '<span class="pill dbl">⚡ x2</span>' : ''}</div>`;
+  if (s.phase === 'lobby') {
+    show('p-lobby-' + s.players.map((p) => p.name).join('|'), `${head}
+      <div class="center">
+        <div class="logo" style="font-size:3rem">${logo("YOU'RE IN!")}</div>
+        <p class="small">Look at the big screen. The host will start soon ${dots}</p>
+        <div class="pgrid">${s.players.map((p) => `<div class="pcard">${av(p, 'sm')}${esc(p.name)}</div>`).join('')}</div>
+      </div>${footer}`, wireLeave);
+  } else if (s.phase === 'answering') {
+    show(`p-ans-${s.round}-${me.answered}`, `${head}
+      <div class="topbar">${pills}${ring(false)}</div>
+      <div class="card question" style="margin-top:30px;font-size:1.45rem;padding:24px 16px 16px"><span class="cat">${esc(s.cat)}</span>${qhtml(s.prompt)}</div>
+      ${me.answered
+        ? `<div class="card wait" style="margin-top:26px"><div class="label" style="color:var(--pink)">Your lie is in ✓</div><div class="big" style="margin:8px 0">${esc(me.myAnswer)}</div><div class="small" style="color:#6a4f8c">Waiting for the others ${dots}</div></div>`
+        : `<p class="small center" style="margin:22px 0 0">Make it sound <b style="color:var(--yellow)">believable</b>. 🤫</p>
+           <textarea id="txt" maxlength="40" placeholder="Your fake answer…" autocomplete="off"></textarea>
+           <div class="counter" id="cnt">0 / 40</div>
+           <div id="err" class="err"></div>
+           <button id="send" class="btn pink block">Submit my lie</button>`}
+      ${footer}`, () => {
+      wireLeave();
+      const b = $('#send'); if (!b) return;
+      $('#txt').oninput = (e) => ($('#cnt').textContent = e.target.value.length + ' / 40');
+      b.onclick = async () => {
+        const t = $('#txt').value.trim(); if (!t) return;
+        b.disabled = true;
+        const r = await api('answer', { code: sess.code, playerId: sess.playerId, token: sess.token, text: t });
+        if (r.error) {
+          const e = $('#err'); e.textContent = r.error; e.classList.remove('shakeit'); void e.offsetWidth; e.classList.add('shakeit');
+          if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+          b.disabled = false; return;
+        }
+        if (navigator.vibrate) navigator.vibrate(30);
+        poll();
+      };
+    });
+  } else if (s.phase === 'voting') {
+    show(`p-vote-${s.round}-${me.voted}`, `${head}
+      <div class="topbar">${pills}${ring(false)}</div>
+      <div class="card question" style="margin-top:30px;font-size:1.2rem;padding:22px 14px 14px"><span class="cat">${esc(s.cat)}</span>${qhtml(s.prompt)}</div>
+      ${me.voted
+        ? `<div class="card wait" style="margin-top:26px"><div class="label" style="color:var(--pink)">Vote locked in ✓</div><div class="small" style="color:#6a4f8c;margin-top:8px">Waiting for the others ${dots}</div></div>`
+        : `<p class="small center" style="margin:20px 0 0">Which one is the <b style="color:var(--yellow)">TRUTH</b>?</p>
+           <div>${s.choices.filter((c) => !c.mine).map((c) => `<button class="choice" style="--c:${col(c.i + 1)}" data-i="${c.i}"><div class="letter">${'ABCDEFGHIJKL'[c.i]}</div>${esc(c.text)}</button>`).join('')}</div>`}
+      ${footer}`, () => {
+      wireLeave();
+      document.querySelectorAll('button.choice').forEach((b) => (b.onclick = async () => {
+        document.querySelectorAll('button.choice').forEach((x) => (x.disabled = true));
+        if (navigator.vibrate) navigator.vibrate(30);
+        const r = await api('vote', { code: sess.code, playerId: sess.playerId, token: sess.token, choice: b.dataset.i });
+        if (r.error) alert(r.error);
+        poll();
+      }));
+    });
+  } else if (s.phase === 'results') {
+    const gain = s.tally.gains[me.id] || 0;
+    show(`p-res-${s.round}-${mine.score}`, `${head}
+      <div class="center" style="margin-top:10px">
+        ${outcomes(s, me).map(([k, e, t]) => `<div class="outcome ${k}"><span class="e">${e}</span>${esc(t)}</div>`).join('')}
+        <div class="label" style="margin-top:22px">This round</div><div class="bignum" style="font-size:4.5rem">+${gain}</div>
+        <div class="pill" style="display:inline-block;margin:16px 0">#${rank} of ${s.players.length} · ${mine.score} pts</div>
+        <p class="small">Eyes on the big screen!</p>
+      </div>${footer}`, () => { wireLeave(); if (navigator.vibrate && gain) navigator.vibrate([40, 30, 40]); });
+  } else if (s.phase === 'final') {
+    show('p-final', `${head}
+      <div class="center" style="margin-top:20px">
+        <div class="label">${rank === 1 ? 'Champion bluffer' : 'Final place'}</div>
+        <div class="bignum">${rank === 1 ? '🏆' : '#' + rank}</div>
+        <div class="winner" style="font-size:2rem">${rank === 1 ? 'YOU WON!' : esc(mine.score + ' points')}</div>
+        <p class="small">${mine.fooled ? `😈 You fooled ${plural(mine.fooled, 'player')}` : ''}${mine.fooled && mine.found ? ' · ' : ''}${mine.found ? `🎯 Found the truth ${plural(mine.found, 'time')}` : ''}</p>
+        <button id="again" class="btn cyan" style="margin-top:20px">Back to start</button>
+      </div>`, () => { $('#again').onclick = () => home(); if (rank === 1) confetti(); });
+  }
+}
+
+if (sess) begin(); else home();
+</script>
+</body>
+</html>
