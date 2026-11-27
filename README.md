@@ -5,9 +5,9 @@ The host picks the game in the lobby. 3-12 players (trivia works from 2).
 
 | Game | What happens |
 |---|---|
-| 🤥 **Total Bluff** | A real-fact question with a blank. Everyone writes a believable fake answer, then tries to spot the truth. +1000 for the truth, +500 per friend you fool. 53 questions + your own. |
+| 🤥 **Total Bluff** | A real-fact question with a blank. Everyone writes a believable fake answer, then tries to spot the truth. +1000 for the truth, +500 per friend you fool. 107 questions + your own. |
 | 😂 **Quip Clash** | Everyone writes funny answers to 2 prompts. Two answers duel, the crowd votes. Unanimous wins get a QUIPLASH! bonus. Final round "Last Lash": everyone answers one prompt for triple points. |
-| 💀 **Last One Standing** | Multiple-choice trivia that gets harder. Everyone has hearts; wrong or too-slow answers cost one. Last player standing wins. |
+| 💀 **Last One Standing** | Multiple-choice trivia that gets harder. Everyone has hearts; wrong or too-slow answers cost one. Last player standing wins. 115 questions. |
 | 🎨 **Doodle Champion** | A drawing tournament. Pairs draw the same silly prompt on their phones, everyone else votes anonymously, winners advance through a bracket to one champion. |
 
 Includes synthesized background music and quirky sound effects (no audio files needed), animated reveals, and confetti.

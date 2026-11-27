@@ -72,6 +72,67 @@ const QUESTIONS = [
   { cat: 'Words',     q: 'The word "quarantine" comes from the Italian for "____ days".', a: 'forty', alts: ['40'] },
   { cat: 'Words',     q: 'The word "nerd" first appeared in a book by ____.', a: 'Dr. Seuss', alts: ['seuss', 'theodor geisel', 'dr seuss'] },
   { cat: 'Words',     q: 'The word "robot" comes from a Czech word meaning "____".', a: 'forced labor', alts: ['forced labour', 'slave labor', 'slave labour', 'labor', 'labour', 'drudgery', 'servitude', 'work'] },
+  // --- more animals ---
+  { cat: 'Animals',   q: 'A group of owls is called a ____.', a: 'parliament', alts: ['parliament of owls'] },
+  { cat: 'Animals',   q: 'Hippo sweat is red-orange and works as a natural ____.', a: 'sunscreen', alts: ['sun screen', 'sunblock', 'sun block'] },
+  { cat: 'Animals',   q: 'Cats are unable to taste ____.', a: 'sweetness', alts: ['sweet', 'sweet things', 'sugar'] },
+  { cat: 'Animals',   q: 'A group of jellyfish is called a ____.', a: 'smack', alts: ['bloom', 'swarm'] },
+  { cat: 'Animals',   q: 'Butterflies taste with their ____.', a: 'feet', alts: ['foot'] },
+  { cat: 'Animals',   q: 'A group of ferrets is called a ____.', a: 'business', alts: ['business of ferrets'] },
+  { cat: 'Animals',   q: 'Crocodiles are the only reptiles that cannot stick out their ____.', a: 'tongues', alts: ['tongue'] },
+  { cat: 'Animals',   q: 'Gentoo penguins propose to their mates with a ____.', a: 'pebble', alts: ['pebbles', 'stone', 'rock'] },
+  { cat: 'Animals',   q: 'A group of vultures feeding is called a ____.', a: 'wake', alts: ['wake of vultures'] },
+  // --- more history ---
+  { cat: 'History',   q: 'The "Hundred Years\' War" between England and France actually lasted ____ years.', a: '116', alts: ['116 years', 'one hundred sixteen'] },
+  { cat: 'History',   q: 'Despite what movies show, Vikings never wore helmets with ____.', a: 'horns', alts: ['horn'] },
+  { cat: 'History',   q: 'The Roman emperor Caligula reportedly planned to make his horse a ____.', a: 'consul', alts: ['consul of rome'] },
+  { cat: 'History',   q: 'The first emperor of Rome was ____.', a: 'Augustus', alts: ['octavian', 'caesar augustus', 'augustus caesar'] },
+  { cat: 'History',   q: 'The Titanic\'s older sister ship was named the RMS ____.', a: 'Olympic' },
+  { cat: 'History',   q: 'Cleopatra\'s native language was ____.', a: 'Greek', alts: ['ancient greek', 'koine greek'] },
+  { cat: 'History',   q: 'When it was first built, the Statue of Liberty was a shiny ____ color.', a: 'copper', alts: ['brown', 'copper brown', 'reddish brown', 'bronze'] },
+  // --- more tech & business ---
+  { cat: 'Tech',      q: 'The first domain name ever registered, symbolics.com, was registered in ____.', a: '1985' },
+  { cat: 'Tech',      q: 'The first video ever uploaded to YouTube was titled "____".', a: 'Me at the zoo' },
+  { cat: 'Tech',      q: 'The Firefox browser was originally named ____.', a: 'Phoenix', alts: ['firebird'] },
+  { cat: 'Tech',      q: 'Amazon was originally called ____.', a: 'Cadabra', alts: ['cadabra.com'] },
+  { cat: 'Business',  q: 'Pepsi was originally called "____".', a: 'Brad\'s Drink', alts: ['brads drink'] },
+  { cat: 'Business',  q: 'Colonel Sanders\' real first name was ____.', a: 'Harland', alts: ['harland sanders'] },
+  { cat: 'Business',  q: 'Domino\'s Pizza was originally named ____.', a: 'DomiNick\'s', alts: ['dominicks'] },
+  { cat: 'Business',  q: 'The name "Adidas" comes from its founder Adolf "____" Dassler.', a: 'Adi', alts: ['adi dassler'] },
+  { cat: 'Business',  q: 'The name "LEGO" comes from the Danish words meaning "____".', a: 'play well', alts: ['play good', 'to play well', 'leg godt'] },
+  { cat: 'Business',  q: 'The Starbucks logo is a twin-tailed ____.', a: 'siren', alts: ['mermaid', 'twin tailed mermaid'] },
+  // --- more food & science ---
+  { cat: 'Food',      q: 'For thousands of years, chocolate was only consumed as a bitter ____.', a: 'drink', alts: ['beverage'] },
+  { cat: 'Food',      q: 'Apples belong to the same plant family as ____.', a: 'roses', alts: ['rose', 'the rose family', 'rose family'] },
+  { cat: 'Food',      q: 'Archaeologists say honey never ____.', a: 'spoils', alts: ['goes bad', 'expires', 'go bad', 'rots', 'spoil'] },
+  { cat: 'Food',      q: 'Scientifically speaking, a tomato is a ____.', a: 'fruit', alts: ['berry', 'fruits'] },
+  { cat: 'Science',   q: 'Hot water can sometimes freeze faster than cold water. This is called the ____ effect.', a: 'Mpemba', alts: ['mpemba effect'] },
+  { cat: 'Science',   q: 'Bananas are slightly ____.', a: 'radioactive', alts: ['radioactivity'] },
+  { cat: 'Space',     q: 'A day on Mars is called a ____.', a: 'sol', alts: ['sols'] },
+  // --- more geography ---
+  { cat: 'Geography', q: 'The Dead Sea is so salty that it is impossible to ____ in it.', a: 'sink', alts: ['drown', 'go under', 'dive'] },
+  { cat: 'Geography', q: 'Canada has more ____ than any other country in the world.', a: 'lakes', alts: ['lake'] },
+  { cat: 'Geography', q: 'The only national flag that is not a rectangle or square belongs to ____.', a: 'Nepal' },
+  { cat: 'Geography', q: 'There are more pyramids in ____ than in Egypt.', a: 'Sudan', alts: ['nubia'] },
+  { cat: 'Geography', q: 'Finland hosts a world championship in wife ____.', a: 'carrying', alts: ['wife carrying'] },
+  // --- more words ---
+  { cat: 'Words',     q: 'The word "mortgage" literally means "death ____".', a: 'pledge', alts: ['promise', 'contract', 'oath'] },
+  { cat: 'Words',     q: 'The word "muscle" comes from the Latin for "little ____".', a: 'mouse', alts: ['mice'] },
+  { cat: 'Words',     q: 'The word "salary" comes from the Latin word for ____.', a: 'salt' },
+  { cat: 'Words',     q: 'The word "candidate" comes from the Latin for "dressed in ____".', a: 'white', alts: ['bright white', 'shining white'] },
+  { cat: 'Words',     q: 'The word "tsunami" is Japanese for "harbor ____".', a: 'wave', alts: ['waves'] },
+  { cat: 'Words',     q: 'The word "karaoke" means "empty ____" in Japanese.', a: 'orchestra' },
+  // --- more culture, sports & weird ---
+  { cat: 'Culture',   q: 'In Japan, the number ____ is considered unlucky because it sounds like the word for "death".', a: 'four', alts: ['4'] },
+  { cat: 'Culture',   q: 'In Thailand, it is considered very rude to point your ____ at someone.', a: 'feet', alts: ['foot'] },
+  { cat: 'Culture',   q: 'The Eiffel Tower is repainted every ____ years.', a: '7', alts: ['seven', '7 years'] },
+  { cat: 'Culture',   q: 'The artist Salvador Dali once showed up to give a lecture wearing a ____.', a: 'diving suit', alts: ['deep sea diving suit', 'diving bell', 'scuba suit'] },
+  { cat: 'Sports',    q: 'An Olympic gold medal is actually made mostly of ____.', a: 'silver', alts: ['sterling silver'] },
+  { cat: 'Sports',    q: 'The Olympic motto is "Faster, Higher, ____".', a: 'Stronger', alts: ['strong'] },
+  { cat: 'Sports',    q: 'The first basketball games were played with a ____ basket.', a: 'peach', alts: ['peaches', 'peach basket'] },
+  { cat: 'Weird',     q: 'In Iceland, a beloved Christmas Eve tradition is giving and reading ____.', a: 'books', alts: ['book'] },
+  { cat: 'Weird',     q: 'Every year in England, people race down a steep hill chasing a rolling ____.', a: 'cheese', alts: ['wheel of cheese', 'cheeses'] },
+  { cat: 'Weird',     q: 'La Tomatina, a famous festival in Spain, is a giant food fight using ____.', a: 'tomatoes', alts: ['tomato'] },
 ];
 
 const A = (c, r) => K.h(c, `a:${r}`);
@@ -229,3 +290,5 @@ module.exports = {
     }
   },
 };
+
+module.exports.QUESTIONS = QUESTIONS;
