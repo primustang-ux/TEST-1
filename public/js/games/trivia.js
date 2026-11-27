@@ -9,9 +9,9 @@ const tvHearts = (p, max, breaking) => {
   const full = '❤️'.repeat(p.lives || 0), lost = Math.max(0, (max || 0) - (p.lives || 0));
   return `<span class="hearts">${full}${breaking ? '<span class="breaking">💔</span>' : ''}${'🖤'.repeat(Math.max(0, lost - (breaking ? 1 : 0)))}</span>`;
 };
-const tvRow = (s, r) => `<div class="tvrow">${[...s.players].sort((a, b) => (a.out - b.out) || (b.lives - a.lives)).map((p) => {
+const tvRow = (s, r) => `<div class="tvrow ${s.players.length > 14 ? 'dense' : ''}">${[...s.players].sort((a, b) => (a.out - b.out) || (b.lives - a.lives)).map((p) => {
   const lost = r && r.lost.includes(p.id), gone = r && r.outNow.includes(p.id);
-  return `<div class="tvp ${p.out ? 'dead' : ''} ${r && lost && !gone ? 'hit' : ''}">${av(p, 'sm')}<b>${esc(p.name)}</b>${tvHearts(p, s.lives0, lost && !gone)}</div>`;
+  return `<div class="tvp ${p.out ? 'dead' : ''} ${r && lost && !gone ? 'hit' : ''}">${av(p, s.players.length > 20 ? 'xs' : 'sm')}<b>${esc(p.name)}</b>${tvHearts(p, s.lives0, lost && !gone)}</div>`;
 }).join('')}</div>`;
 
 function tvHost(s) {
@@ -104,7 +104,7 @@ function tvPlayer(s) {
 }
 
 GAMES.trivia = {
-  id: 'trivia', name: 'Last One Standing', emoji: '💀', color: '#ff8a00', min: 2, max: 12,
+  id: 'trivia', name: 'Last One Standing', emoji: '💀', color: '#ff8a00', min: 2, max: 40,
   tag: 'Trivia where a wrong answer costs a heart.',
   how: [
     ['1 · Answer', 'Pick the right answer before the timer runs out. Questions get harder.'],

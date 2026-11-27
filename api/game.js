@@ -8,7 +8,28 @@ const GAMES = {
   trivia: require('./_games/trivia'),
   champion: require('./_games/champion'),
 };
-const MAX_PLAYERS = 12;
+const MAX_PLAYERS = 40;
+
+// Polling clients (every 2-3s) all read the same room state, so the raw database reads are cached
+// for ~1s per server instance. That cuts database commands a lot with many players.
+// Clients ask for a fresh read (`fresh`) right after their own actions so the UI never feels laggy.
+const CACHE_MS = process.env.STATE_CACHE_MS !== undefined ? +process.env.STATE_CACHE_MS : 1000;
+const stateCache = new Map();
+async function stateData(code, b, fresh) {
+  const key = code + '|' + (b.have || '');
+  const hit = CACHE_MS > 0 && !fresh ? stateCache.get(key) : null;
+  if (hit && Date.now() - hit.t < CACHE_MS) return hit.v;
+  const meta = await getMeta(code);
+  const G = gameOf(meta);
+  const cmds = [['HGETALL', K.players(code)], ...(G.stateCmds ? G.stateCmds({ code, meta, b }) : [])];
+  const [pr, ...res] = await pipe(cmds);
+  const v = { meta, G, players: parsePlayers(pr), res };
+  if (CACHE_MS > 0) {
+    stateCache.set(key, { t: Date.now(), v });
+    if (stateCache.size > 300) [...stateCache.entries()].sort((x, y) => x[1].t - y[1].t).slice(0, 100).forEach(([k]) => stateCache.delete(k));
+  }
+  return v;
+}
 
 const gameOf = (meta) => GAMES[meta.game] || GAMES.bluff;
 const saveMeta = (code, meta) => pipe([['SET', K.meta(code), JSON.stringify(meta), 'EX', TTL]]);
@@ -89,15 +110,16 @@ const handlers = {
 
   async state(b) {
     const code = roomCode(b);
-    const meta = await getMeta(code);
-    const G = gameOf(meta);
-    const cmds = [['HGETALL', K.players(code)], ...(G.stateCmds ? G.stateCmds({ code, meta, b }) : [])];
-    const [pr, ...res] = await pipe(cmds);
-    const players = parsePlayers(pr);
+    let v = await stateData(code, b, !!b.fresh);
+    // a brand-new player may not be in a cached copy yet
+    if (b.playerId && !v.players[b.playerId]) v = await stateData(code, b, true);
+    const { meta, G, players, res } = v;
     const me = players[b.playerId] && players[b.playerId].tok === b.token ? b.playerId : null;
+    const n = Object.keys(players).length;
     const out = {
       game: meta.game, phase: meta.phase, round: meta.round, totalRounds: meta.totalRounds || 0,
       step: meta.step || 0, deadline: meta.deadline, now: Date.now(),
+      pollMs: n <= 12 ? 2000 : n <= 20 ? 2500 : 3000, // bigger rooms poll a little slower
       players: Object.entries(players).map(([id, p]) => ({ id, name: p.name, av: p.av, score: p.score, ...(p.pub || {}) })),
       me: me && { id: me },
     };

@@ -45,9 +45,9 @@ function chHost(s) {
     const duels = s.matches.filter((m) => !m.bye), byes = s.matches.filter((m) => m.bye);
     show('h-cd-' + s.round, `${info}
       <div class="center bigmsg" style="margin-top:20px">Grab your phones and DRAW! ✏️</div>
-      <div class="mgrid">${duels.map((m) => `
+      <div class="mgrid ${duels.length > 8 ? 'dense' : ''}">${duels.map((m) => `
         <div class="card mcard"><div class="mprompt">${esc(m.prompt)}</div>
-          <div class="mvs">${av(m.au[0], 'lg')}<span>VS</span>${av(m.au[1], 'lg')}</div>
+          <div class="mvs">${av(m.au[0], duels.length > 8 ? 'sm' : 'lg')}<span>VS</span>${av(m.au[1], duels.length > 8 ? 'sm' : 'lg')}</div>
           <div class="small2">${esc(m.au[0].name)} vs ${esc(m.au[1].name)}</div></div>`).join('')}</div>
       ${byes.length ? `<p class="center small">😴 Bye (straight through): ${byes.map((m) => esc(m.au[0].name)).join(', ')}</p>` : ''}
       <div class="center">${ring(true)}<button id="skip" class="btn ghost" style="display:block;margin:14px auto">Skip timer</button></div>${footer}`,
@@ -59,7 +59,7 @@ function chHost(s) {
       <div class="card question" style="margin-top:34px"><span class="cat">Vote for the best drawing</span>${esc(s.match.prompt)}</div>
       <div class="duel draws">${chBox('A')}<div class="vs">VS</div>${chBox('B')}</div>
       <div class="center">${ring(false)}<div class="status">Vote on your phone!</div>
-        <div class="avrow">${s.players.map((p) => `<span class="${p.author ? 'authorav' : ''}">${av(p, 'sm')}</span>`).join('')}</div>
+        <div class="avrow">${s.players.map((p) => `<span class="${p.author ? 'authorav' : ''}">${av(p, avSize(s.players.length, 'sm'))}</span>`).join('')}</div>
         <button id="skip" class="btn ghost">Skip to results</button></div>${footer}`, () => {
       MUSIC.set('vote'); SFX.whoosh(); $('#skip').onclick = () => doAdvance(S); wireLeave();
       document.querySelectorAll('canvas').forEach((c, i) => chAnimate(c, dr[i] || [], 3000));
@@ -85,7 +85,7 @@ function chHost(s) {
     const adv = s.bracket.flatMap((m) => m.au.filter((a) => a.win));
     show('h-cb-' + s.round, `${info}
       <div class="center"><h2 style="margin-top:26px">${esc(chRoundName(s))} results</h2></div>
-      <div class="bracket">${s.bracket.map((m, i) => m.bye
+      <div class="bracket ${s.bracket.length > 8 ? 'dense' : ''}">${s.bracket.map((m, i) => m.bye
         ? `<div class="card bmatch"><span class="small2">😴 ${esc(m.au[0].name)} got a bye</span></div>`
         : `<div class="card bmatch" style="animation-delay:${i * .25}s">${m.au.map((a, k) => `<div class="bside ${a.win ? 'w' : 'l'}">${av(a, 'sm')}<b>${esc(a.name)}</b>${a.win ? '<span class="adv">→</span>' : ''}</div>`).join('<span class="vs sm">vs</span>')}<span class="small2">${m.votes[0]} - ${m.votes[1]}</span></div>`).join('')}</div>
       <div class="center small" style="margin-top:14px">${adv.length > 1 ? `Advancing: ${adv.map((a) => esc(a.name)).join(', ')}` : ''}</div>
@@ -219,7 +219,7 @@ function chPlayer(s) {
 }
 
 GAMES.champion = {
-  id: 'champion', name: 'Doodle Champion', emoji: '🎨', color: '#7cff4f', min: 3, max: 12,
+  id: 'champion', name: 'Doodle Champion', emoji: '🎨', color: '#7cff4f', min: 3, max: 40,
   tag: 'A drawing tournament. Duel it out, one doodle at a time.',
   how: [
     ['1 · Draw', 'Pairs get the same silly prompt and draw it on their phones.'],

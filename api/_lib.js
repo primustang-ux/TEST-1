@@ -9,11 +9,14 @@ const bad = (msg, status = 400) => Object.assign(new Error(msg), { status });
 
 async function pipe(cmds) {
   if (!DB_URL || !DB_TOKEN) throw bad('Database not configured. Add an Upstash Redis database to this project.', 500);
-  const r = await fetch(DB_URL + '/pipeline', {
+  const send = () => fetch(DB_URL + '/pipeline', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + DB_TOKEN, 'Content-Type': 'application/json' },
     body: JSON.stringify(cmds),
   });
+  let r;
+  try { r = await send(); }
+  catch (e) { await new Promise((ok) => setTimeout(ok, 150)); r = await send(); } // one retry on a dropped connection
   const j = await r.json();
   if (!Array.isArray(j)) throw bad('Database error: ' + JSON.stringify(j), 500);
   return j.map((x) => {

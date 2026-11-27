@@ -61,6 +61,7 @@ function startRound(ctx, round) {
   ch.matches = matches;
   ch.queue = matches.map((m, mi) => (m.bye ? -1 : mi)).filter((x) => x >= 0);
   ch.qi = 0;
+  ch.fast = ch.queue.length > 8; // lots of duels this round: shorter vote + reveal so it doesn't drag
   ch.reveal = null;
   Object.assign(meta, { phase: 'drawing', round, deadline: Date.now() + ch.drawSecs * 1000 });
 }
@@ -71,7 +72,7 @@ function startVote(meta) {
   const m = curMatch(meta);
   m.order = shuffle(m.au);
   meta.phase = 'voting';
-  meta.deadline = Date.now() + VOTE_SECS * 1000;
+  meta.deadline = Date.now() + (meta.ch.fast ? 15 : VOTE_SECS) * 1000;
 }
 
 async function reveal(ctx) {
@@ -102,7 +103,7 @@ async function reveal(ctx) {
   await savePlayers(code, players, m.order);
   ch.reveal = { mi, k: ch.qi, n: ch.queue.length, round: meta.round, prompt: m.prompt, entries, coin, forfeit };
   meta.phase = 'reveal';
-  meta.deadline = Date.now() + REVEAL_SECS * 1000;
+  meta.deadline = Date.now() + (ch.fast ? 6 : REVEAL_SECS) * 1000;
 }
 
 module.exports = {

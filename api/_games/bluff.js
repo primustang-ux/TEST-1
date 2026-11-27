@@ -5,6 +5,7 @@ const ROUND_OPTIONS = [3, 5, 7, 10];
 const WRITE_SECS = 75;
 const VOTE_SECS = 30;
 const MAX_CUSTOM = 20;
+const MAX_LIES = 7; // at most 7 lies + the truth on screen, however many players write one
 const TRUTH_POINTS = 1000; // for picking the real answer
 const FOOL_POINTS = 500;   // per player fooled by your lie
 // Last round pays double.
@@ -235,6 +236,7 @@ module.exports = {
     out.me = me && { id: me, answered: me in ans, voted: me in votes, myAnswer: ans[me] || '' };
     if (meta.phase === 'voting') {
       out.choices = meta.order.map((e, i) => ({ i, text: e.t, mine: !!me && e.au.includes(me) }));
+      if (me) out.me.dropped = me in ans && !out.choices.some((c) => c.mine); // wrote a lie that was not picked this round
     }
     if (meta.phase === 'results') out.tally = meta.tally;
   },
@@ -274,11 +276,20 @@ module.exports = {
         groups.get(k).au.push(pid);
       }
       const truth = { t: display(meta.truth), truth: true, au: [] };
-      if (!groups.size) {
+      // With big groups only MAX_LIES lies go on screen. Players whose lies were shown least often so far get priority.
+      let entries = [...groups.values()];
+      if (entries.length > MAX_LIES) {
+        const seen = (e) => Math.min(...e.au.map((a) => (players[a].pub || {}).shown || 0));
+        entries = shuffle(entries).sort((a, b) => seen(a) - seen(b)).slice(0, MAX_LIES);
+        const ids = [...new Set(entries.flatMap((e) => e.au))];
+        ids.forEach((a) => setPub(players[a], { shown: ((players[a].pub || {}).shown || 0) + 1 }));
+        await savePlayers(code, players, ids);
+      }
+      if (!entries.length) {
         meta.order = [truth];
         await toResults(ctx);
       } else {
-        meta.order = shuffle([...groups.values(), truth]);
+        meta.order = shuffle([...entries, truth]);
         meta.phase = 'voting';
         meta.deadline = Date.now() + VOTE_SECS * 1000;
       }

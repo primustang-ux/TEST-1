@@ -10,7 +10,7 @@ function qpHost(s) {
         <div class="bigmsg">${s.lash ? 'LAST LASH! One prompt, everyone answers, everyone votes.' : 'Everyone has 2 prompts. Write your funniest answers on your phone!'}</div>
         ${ring(true)}
         <div class="status">Get quipping! ✍️</div>
-        <div class="avrow">${s.players.map((p) => av(p, 'lg')).join('')}</div>
+        <div class="avrow">${s.players.map((p) => `<span class="${p.audience ? 'authorav' : ''}">${av(p, avSize(s.players.length))}</span>`).join('')}</div>
         <button id="skip" class="btn ghost">Skip to voting</button>
       </div>${footer}`, () => { MUSIC.set('think'); SFX.whoosh(); $('#skip').onclick = () => doAdvance(S); wireLeave(); });
     markDone(s, 'answered');
@@ -24,7 +24,7 @@ function qpHost(s) {
       <div class="center" style="margin-top:14px">
         ${ring(false)}
         <div class="status">Vote for the <b>funniest</b> on your phone!</div>
-        <div class="avrow">${s.players.map((p) => `<span class="${p.author ? 'authorav' : ''}">${av(p, 'sm')}</span>`).join('')}</div>
+        <div class="avrow">${s.players.map((p) => `<span class="${p.author ? 'authorav' : ''}">${av(p, avSize(s.players.length, 'sm'))}</span>`).join('')}</div>
         <button id="skip" class="btn ghost">Skip to results</button>
       </div>${footer}`, () => { MUSIC.set('vote'); SFX.whoosh(); $('#skip').onclick = () => doAdvance(S); wireLeave(); });
     markDone(s, 'voted');
@@ -91,7 +91,7 @@ function qpPlayer(s) {
           <div class="counter small2">0 / 60</div>
           <div class="err" style="color:#c2185b"></div>
           <button class="btn pink block send">${t.text ? 'Sent ✓' : 'Send it!'}</button>
-        </div>`).join('') || '<div class="card wait">No prompts for you this round. Sit tight!</div>'}
+        </div>`).join('') || `<div class="card wait"><div class="label" style="color:var(--pink)">🎟️ You&rsquo;re in the audience!</div><p class="small2">You are not dueling this round. Watch the big screen and vote on the duels ${dots}</p></div>`}
       ${footer}`, () => {
       wireLeave();
       document.querySelectorAll('.taskcard').forEach((c) => {
@@ -154,7 +154,7 @@ function qpPlayer(s) {
 }
 
 GAMES.quiplash = {
-  id: 'quiplash', name: 'Quip Clash', emoji: '😂', color: '#00c2ff', min: 3, max: 12,
+  id: 'quiplash', name: 'Quip Clash', emoji: '😂', color: '#00c2ff', min: 3, max: 40,
   tag: 'Write the funniest answer. Win the duel.',
   how: [
     ['1 · Quip', 'Everyone gets 2 prompts. Write your funniest answer to each.'],

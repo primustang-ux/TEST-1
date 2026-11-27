@@ -290,3 +290,19 @@
 .bside .adv { color:var(--green); font-size:1.4rem; }
 @media (max-width:760px) { .duel.draws { grid-template-columns:1fr; } }
 .bmatch .vs.sm { color:var(--pink); text-shadow:none; }
+
+/* ======================= big rooms (up to 40 players) ======================= */
+.pgrid.dense { gap:10px 10px; margin:12px 0; }
+.pgrid.dense .pcard { font-size:.8rem; padding:4px 12px 4px 4px; gap:6px; box-shadow:0 4px 0 var(--ink); }
+.tvrow.dense { gap:8px 10px; margin:14px 0 4px; }
+.tvrow.dense .tvp { min-width:60px; font-size:.65rem; }
+.tvrow.dense .tvp b { max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tvrow.dense .hearts { font-size:.8rem; letter-spacing:0; }
+.mgrid.dense { grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:2px 12px; }
+.mgrid.dense .mcard { padding:10px; margin:8px 0; }
+.mgrid.dense .mprompt { font-size:.95rem; margin-bottom:6px; }
+.mgrid.dense .small2 { display:none; }
+.bracket.dense { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:0 12px; }
+.bracket.dense .bmatch { padding:6px; margin:6px 0; }
+.bracket.dense .bside b { font-size:.75rem; }
+.avrow:has(.av.xs) { gap:8px; margin:12px 0 4px; }

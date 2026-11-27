@@ -12,7 +12,7 @@ function bluffHost(s) {
       <div class="center" style="margin-top:34px">
         ${ring(true)}
         <div class="status">Write your best <b>LIE</b> on your phone! 🤥</div>
-        <div class="avrow">${s.players.map((p) => av(p, 'lg')).join('')}</div>
+        <div class="avrow">${s.players.map((p) => av(p, avSize(s.players.length))).join('')}</div>
         <button id="skip" class="btn ghost">Skip to voting</button>
       </div>${footer}`, () => { MUSIC.set('think'); SFX.whoosh(); $('#skip').onclick = () => doAdvance(S); wireLeave(); });
     markDone(s, 'answered');
@@ -23,7 +23,7 @@ function bluffHost(s) {
       <div class="center" style="margin-top:20px">
         ${ring(false)}
         <div class="status">Which one is the <b>TRUTH</b>? Vote on your phone!</div>
-        <div class="avrow">${s.players.map((p) => av(p, 'sm')).join('')}</div>
+        <div class="avrow">${s.players.map((p) => av(p, avSize(s.players.length, 'sm'))).join('')}</div>
         <button id="skip" class="btn ghost">Skip to results</button>
       </div>${footer}`, () => { MUSIC.set('vote'); SFX.whoosh(); $('#skip').onclick = () => doAdvance(S); wireLeave(); });
     markDone(s, 'voted');
@@ -192,7 +192,7 @@ function bluffPlayer(s) {
       <div class="card question" style="margin-top:30px;font-size:1.2rem;padding:22px 14px 14px"><span class="cat">${esc(s.cat)}</span>${qhtml(s.prompt)}</div>
       ${me.voted
         ? `<div class="card wait" style="margin-top:26px"><div class="label" style="color:var(--pink)">Vote locked in ✓</div><div class="small" style="color:#6a4f8c;margin-top:8px">Waiting for the others ${dots}</div></div>`
-        : `<p class="small center" style="margin:20px 0 0">Which one is the <b style="color:var(--yellow)">TRUTH</b>?</p>
+        : `${me.dropped ? `<p class="small center" style="margin:14px 0 0">😅 Your lie wasn't picked this round (too many liars!) but you still get to vote.</p>` : ''}<p class="small center" style="margin:20px 0 0">Which one is the <b style="color:var(--yellow)">TRUTH</b>?</p>
            <div>${s.choices.filter((c) => !c.mine).map((c) => `<button class="choice" style="--c:${col(c.i + 1)}" data-i="${c.i}"><div class="letter">${'ABCDEFGHIJKL'[c.i]}</div>${esc(c.text)}</button>`).join('')}</div>`}
       ${footer}`, () => {
       wireLeave();
@@ -227,7 +227,7 @@ function bluffPlayer(s) {
 
 
 GAMES.bluff = {
-  id: 'bluff', name: 'Total Bluff', emoji: '🤥', color: '#ff3d81', min: 3, max: 12,
+  id: 'bluff', name: 'Total Bluff', emoji: '🤥', color: '#ff3d81', min: 3, max: 40,
   tag: 'Invent the most believable lie. Find the real answer.',
   how: [
     ['1 · Lie', 'You get a real-fact question with a blank. Invent the most believable fake answer.'],

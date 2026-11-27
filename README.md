@@ -1,7 +1,7 @@
 # Party Arcade
 
 A party-game site in the style of Jackbox. Open it on a TV or laptop, everyone joins on their phone with a 4-letter code.
-The host picks the game in the lobby. 3-12 players (trivia works from 2).
+The host picks the game in the lobby. Up to 40 players (3 minimum; trivia works from 2).
 
 | Game | What happens |
 |---|---|
@@ -43,6 +43,15 @@ Every push to `main` redeploys production. Pushes to other branches get a previe
 
 Import the repo, create a free Redis at https://upstash.com, add `UPSTASH_REDIS_REST_URL` and
 `UPSTASH_REDIS_REST_TOKEN` as environment variables, redeploy.
+
+## Big groups (up to 40 players)
+
+- **Total Bluff:** everyone writes a lie, but only 7 lies (plus the truth) go on screen per round. Players whose lies were shown the fewest times get priority, so everyone gets a turn.
+- **Quip Clash:** with more than 10 players, each round has at most 10 duels (one prompt per duelist, rotating so everyone duels). Everyone else is the audience and votes. The Last Lash always lets everyone write, and shows 10 answers.
+- **Last One Standing / Doodle Champion:** no limits; screens switch to compact layouts for big rooms.
+- Phones poll the server a bit slower in big rooms (2s up to 12 players, 3s above 20) and the server caches reads for ~1s,
+  which keeps the number of Upstash Redis commands down. A 30-player half-hour game is on the order of 100k commands,
+  so check your Upstash plan's command limit (the free tier has a monthly cap; pay-as-you-go is cheap).
 
 ## Host tips
 

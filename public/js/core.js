@@ -2,9 +2,14 @@
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
-const api = (action, data = {}) =>
-  fetch('/api/game', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ action, ...data }) })
+// After our own action (answer, vote, advance...) ask the server for an un-cached read for a few seconds,
+// so the screen reacts instantly even though polls are normally served from a ~1s server cache.
+let freshUntil = 0, curPoll = 2000;
+const api = (action, data = {}) => {
+  if (action === 'act' || action === 'advance' || action === 'host' || action === 'setgame') freshUntil = Date.now() + 4000;
+  return fetch('/api/game', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ action, ...data }) })
     .then((r) => r.json());
+};
 const store = {
   get() { try { return JSON.parse(localStorage.getItem('pg') || 'null'); } catch (e) { return null; } },
   set(v) { try { v ? localStorage.setItem('pg', JSON.stringify(v)) : localStorage.removeItem('pg'); } catch (e) {} },
@@ -13,8 +18,8 @@ const store = {
 // Each game file registers itself here: GAMES.<id> = { name, emoji, color, min, max, tag, how, host(s), player(s), auto(s, over), ... }
 const GAMES = {};
 
-const AVATARS = ['🦊','🐙','🦄','🐸','🐼','🦖','🐯','🐵','🦉','🐳','🦋','🐲'];
-const COLORS = ['#ff3d81','#00c2ff','#ffd400','#7cff4f','#ff8a00','#b85cff','#00e0b0','#ff6b6b','#6f8bff','#ff9ee0','#d4ff3a','#ff7ad9'];
+const AVATARS = ['🦊','🐙','🦄','🐸','🐼','🦖','🐯','🐵','🦉','🐳','🦋','🐲','🐻','🐨','🐰','🦁','🐮','🐷','🐭','🐹','🦔','🦇','🐺','🦝','🦓','🦒','🐘','🦏','🦛','🐪','🦘','🐧','🐔','🦩','🦚','🦜','🐢','🐊','🐍','🦎']; // 40 players
+const COLORS = ['#ff3d81','#00c2ff','#ffd400','#7cff4f','#ff8a00','#b85cff','#00e0b0','#ff6b6b','#6f8bff','#ff9ee0','#d4ff3a','#ff7ad9','#ffb347','#5ce1e6','#c77dff','#9be564','#ff6f91','#4d96ff','#f9c80e','#a0e7e5'];
 const col = (i) => COLORS[(i || 0) % COLORS.length];
 const av = (p, cls = '') => `<div class="av ${cls}" id="av-${p.id || ''}" style="--c:${col(p.av)}">${AVATARS[(p.av || 0) % AVATARS.length]}</div>`;
 const logo = (t) => [...t].map((c, i) => c === ' ' ? '<span class="sp"></span>'
@@ -22,6 +27,8 @@ const logo = (t) => [...t].map((c, i) => c === ' ' ? '<span class="sp"></span>'
 const ring = (big) => `<div class="ring ${big ? 'big' : ''}" id="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="43"/><circle class="fg" id="rfg" cx="50" cy="50" r="43" pathLength="100"/></svg><span id="timer"></span></div>`;
 const dots = '<span class="dots"><i></i><i></i><i></i></span>';
 const qhtml = (q, fill) => esc(q).replace(/_{3,}/g, fill ? `<span class="filled">${esc(fill)}</span>` : '<span class="blank">?????</span>');
+// avatar size that fits: big rooms get smaller avatars so everything still fits on one screen
+const avSize = (n, big = 'lg') => (n > 20 ? 'xs' : n > 10 ? 'sm' : big);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 let sess = store.get(), S = null, skew = 0, lastKey = '', advancing = false, pollId = null, tickId = null;
@@ -102,6 +109,7 @@ function begin() {
     flip('#mus', 'music', '🎵', '🎵'); flip('#sfx', 'sfx', '🔊', '🔇');
     document.addEventListener('pointerdown', () => { try { AUDIO.get(); } catch (e) {} });
   }
+  curPoll = 2000;
   poll();
   pollId = setInterval(poll, 2000);
   tickId = setInterval(tick, 500);
@@ -111,10 +119,11 @@ async function poll() {
   if (!sess) return;
   let s;
   const have = S && GAMES[S.game] && GAMES[S.game].have ? GAMES[S.game].have() : undefined;
-  try { s = await api('state', { code: sess.code, playerId: sess.playerId, token: sess.token, have }); } catch (e) { return; }
+  try { s = await api('state', { code: sess.code, playerId: sess.playerId, token: sess.token, have, fresh: Date.now() < freshUntil }); } catch (e) { return; }
   if (s.error) { if (/not found/i.test(s.error)) home('That game has ended.'); return; }
   if (!GAMES[s.game]) s.game = 'bluff';
   S = s; skew = s.now - Date.now();
+  if (sess.role !== 'host' && s.pollMs && s.pollMs !== curPoll) { curPoll = s.pollMs; clearInterval(pollId); pollId = setInterval(poll, curPoll); } // bigger rooms poll a bit slower
   if (sess.role === 'host') { renderHost(s); autoAdvance(s); } else renderPlayer(s);
   tick();
 }
@@ -157,12 +166,12 @@ function markDone(s, key) {
 
 const footer = `<div class="foot"><button class="btn ghost" id="leave">Leave game</button></div>`;
 const wireLeave = () => { const b = $('#leave'); if (b) b.onclick = () => home(); };
-const board = (ps, baseDelay = 0, gains = {}) => {
-  const sorted = [...ps].sort((a, b) => b.score - a.score), max = Math.max(1, sorted[0] ? sorted[0].score : 1);
+const board = (ps, baseDelay = 0, gains = {}, limit = 12) => {
+  const all = [...ps].sort((a, b) => b.score - a.score), max = Math.max(1, all[0] ? all[0].score : 1), sorted = all.slice(0, limit);
   return `<div class="bars">${sorted.map((p, i) => `
     <div class="bar">${av(p, 'sm')}<div class="name">${esc(p.name)}</div>
       <div class="track"><div class="fill" style="--c:${col(p.av)};--w:${Math.max(4, (p.score / max) * 100)}%;--bd:${baseDelay + i * .12}s"></div></div>
-      <div class="sc">${p.score}${gains[p.id] ? `<span class="plus">+${gains[p.id]}</span>` : ''}</div></div>`).join('')}</div>`;
+      <div class="sc">${p.score}${gains[p.id] ? `<span class="plus">+${gains[p.id]}</span>` : ''}</div></div>`).join('')}</div>${all.length > limit ? `<p class="center small">…and ${all.length - limit} more players</p>` : ''}`;
 };
 // A generic top-3 podium for any list of players (already sorted best-first).
 const podium = (sorted, label = (p) => p.score) => {
@@ -202,8 +211,9 @@ function renderHostLobby(s) {
       <p class="gtag">${esc(G.tag)}</p>
       <div class="howto">${G.how.map(([t, d]) => `<div><b>${esc(t)}</b>${esc(d)}</div>`).join('')}</div>
       ${s.players.length
-        ? `<div class="pgrid">${s.players.map((p) => `<div class="pcard">${av(p, 'sm')}${esc(p.name)}</div>`).join('')}</div>`
+        ? `<div class="pgrid ${s.players.length > 14 ? 'dense' : ''}">${s.players.map((p) => `<div class="pcard">${av(p, s.players.length > 14 ? 'xs' : 'sm')}${esc(p.name)}</div>`).join('')}</div>`
         : `<p class="small" style="margin:30px 0">Waiting for players ${dots}</p>`}
+      ${s.players.length ? `<p class="small">${plural(s.players.length, 'player')} in the room</p>` : ''}
       ${G.lobbyHtml ? G.lobbyHtml() : ''}
       <button id="start" class="btn pink" ${need > 0 ? 'disabled' : ''}>${need > 0 ? `Need ${plural(need, 'more player')}` : esc(G.startLabel || "Let's go!")}</button>
     </div>${footer}`, () => {

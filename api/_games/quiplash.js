@@ -1,10 +1,13 @@
 // Game: Quip Clash (Quiplash-style). Everyone writes funny answers, the crowd votes in head-to-head duels.
 // Rounds 1..N-1: every player gets 2 prompts, each prompt is a duel between two players' answers.
 // Final round ("Last Lash"): everyone answers the same prompt and everyone votes.
-const { pipe, K, bad, toObj, shuffle, clean, savePlayers } = require('../_lib');
+const { pipe, K, bad, toObj, shuffle, clean, savePlayers, setPub } = require('../_lib');
 
 const WRITE_SECS = 90, LASH_WRITE_SECS = 60, VOTE_SECS = 20, LASH_VOTE_SECS = 30, REVEAL_SECS = 8, LASH_REVEAL_SECS = 12;
 const ROUND_OPTIONS = [3, 5];
+const RING_MAX = 10;   // up to 10 players: everyone answers 2 prompts (every player is in 2 duels)
+const DUELS_MAX = 10;  // more players: at most 10 duels per round, one prompt per duelist, rotating who gets picked
+const LASH_MAX = 10;   // the Last Lash shows at most 10 answers on screen
 const BONUS = 100; // "QUIPLASH!" bonus (x multiplier) for a unanimous duel win
 
 const PROMPTS = [
@@ -66,21 +69,32 @@ const QA = (c, r) => K.h(c, `qa:${r}`);
 const QV = (c, r) => K.h(c, `qv:${r}`);
 const mult = (qp, round, total) => (round === total ? 3 : Math.min(round, 2));
 
-function setupRound(ctx, round) {
-  const { meta, players } = ctx;
+async function setupRound(ctx, round) {
+  const { code, meta, players } = ctx;
   const qp = meta.qp;
   const lash = round === meta.totalRounds;
-  const pids = shuffle(Object.keys(players));
-  const n = pids.length;
+  const ids = Object.keys(players);
+  const n = ids.length;
   const pool = () => {
     const free = PROMPTS.map((_, i) => i).filter((i) => !qp.used.includes(i));
     const idx = (free.length ? free : PROMPTS.map((_, i) => i))[Math.floor(Math.random() * (free.length || PROMPTS.length))];
     qp.used.push(idx);
     return PROMPTS[idx];
   };
-  qp.matches = lash
-    ? [{ prompt: pool(), au: pids, order: [], t: {} }]
-    : pids.map((p, i) => ({ prompt: pool(), au: [p, pids[(i + 1) % n]], order: [], t: {} }));
+  const duel = (a, b) => ({ prompt: pool(), au: [a, b], order: [], t: {} });
+  if (lash) {
+    qp.matches = [{ prompt: pool(), au: ids, order: [], t: {} }];
+  } else if (n <= RING_MAX) {
+    const pids = shuffle(ids);
+    qp.matches = pids.map((p, i) => duel(p, pids[(i + 1) % n]));
+  } else {
+    // big group: a limited number of duels, picking players who have dueled the fewest times so far
+    const d = Math.min(DUELS_MAX, Math.floor(n / 2));
+    const sel = shuffle(shuffle(ids).sort((a, b) => ((players[a].pub || {}).duels || 0) - ((players[b].pub || {}).duels || 0)).slice(0, d * 2));
+    qp.matches = Array.from({ length: d }, (_, i) => duel(sel[2 * i], sel[2 * i + 1]));
+    sel.forEach((id) => setPub(players[id], { duels: ((players[id].pub || {}).duels || 0) + 1 }));
+    await savePlayers(code, players, sel);
+  }
   qp.mi = 0;
   qp.reveal = null;
   Object.assign(meta, {
@@ -104,7 +118,8 @@ async function reveal(ctx) {
   for (const pid of Object.keys(players)) if (!m.au.includes(pid)) eligible++;
   for (const [k, idx] of Object.entries(votes)) {
     const [mi, voter] = k.split(':');
-    if (+mi !== qp.mi || !players[voter] || m.au.includes(voter)) continue;
+    if (+mi !== qp.mi || !players[voter]) continue;
+    if (lash ? m.order[+idx] === voter : m.au.includes(voter)) continue; // duelists can't vote in their duel; nobody votes for their own lash answer
     if (counts[+idx]) counts[+idx].push(voter);
   }
   const pub = (pid) => ({ id: pid, name: players[pid].name, av: players[pid].av });
@@ -131,7 +146,7 @@ module.exports = {
   async start(ctx, opts) {
     ctx.meta.qp = { used: [], matches: [], mi: 0, reveal: null };
     ctx.meta.totalRounds = ROUND_OPTIONS.includes(+opts.rounds) ? +opts.rounds : 3;
-    setupRound(ctx, 1);
+    await setupRound(ctx, 1);
   },
 
   stateCmds: ({ code, meta }) => [['HGETALL', QA(code, meta.round)], ['HGETALL', QV(code, meta.round)]],
@@ -143,12 +158,12 @@ module.exports = {
     out.mult = mult(qp, meta.round, meta.totalRounds);
     const tasksOf = (pid) => qp.matches.map((m, mi) => ({ m, mi })).filter(({ m }) => m.au.includes(pid));
     if (meta.phase === 'writing') {
-      out.players.forEach((p) => { p.answered = tasksOf(p.id).every(({ mi }) => `${mi}:${p.id}` in ans); });
+      out.players.forEach((p) => { p.audience = tasksOf(p.id).length === 0; p.answered = tasksOf(p.id).every(({ mi }) => `${mi}:${p.id}` in ans); });
       if (me) out.me.tasks = tasksOf(me).map(({ m, mi }) => ({ mi, prompt: m.prompt, text: ans[`${mi}:${me}`] || '' }));
     }
     if (meta.phase === 'voting') {
       const m = qp.matches[qp.mi];
-      out.players.forEach((p) => { p.author = m.au.includes(p.id); p.voted = `${qp.mi}:${p.id}` in votes; });
+      out.players.forEach((p) => { p.author = !out.lash && m.au.includes(p.id); p.voted = `${qp.mi}:${p.id}` in votes; });
       out.match = {
         mi: qp.mi, n: qp.matches.length, prompt: m.prompt, lash: out.lash,
         choices: m.order.map((pid, i) => ({ i, text: m.t[pid], mine: pid === me })),
@@ -172,10 +187,11 @@ module.exports = {
     }
     if (b.type === 'vote') {
       if (meta.phase !== 'voting') throw bad('Not voting right now');
-      const m = qp.matches[qp.mi];
-      if (m.au.includes(pid)) throw bad("You can't vote on your own duel!");
+      const m = qp.matches[qp.mi], lash = meta.round === meta.totalRounds;
+      if (!lash && m.au.includes(pid)) throw bad("You can't vote on your own duel!");
       const target = m.order[+b.choice];
       if (!target) throw bad('Invalid choice');
+      if (target === pid) throw bad("That's your own answer!");
       await pipe([['HSET', QV(code, meta.round), `${qp.mi}:${pid}`, String(+b.choice)], ['EXPIRE', QV(code, meta.round), 6 * 3600]]);
       return { ok: true };
     }
@@ -187,11 +203,23 @@ module.exports = {
     const qp = meta.qp;
     if (meta.phase === 'writing') {
       const ans = toObj((await pipe([['HGETALL', QA(code, meta.round)]]))[0]);
+      const lash = meta.round === meta.totalRounds, shownNow = [];
       qp.matches.forEach((m, mi) => {
         m.t = {};
         m.au.forEach((pid, k) => { m.t[pid] = ans[`${mi}:${pid}`] || FALLBACKS[(mi + k) % FALLBACKS.length]; });
-        m.order = shuffle(m.au);
+        if (!lash) { m.order = shuffle(m.au); return; }
+        // Last Lash: show only real answers; with a big group show LASH_MAX of them, favouring players shown least so far
+        const answered = m.au.filter((pid) => ans[`${mi}:${pid}`]);
+        const pool = answered.length >= 2 ? answered : m.au;
+        if (pool.length > LASH_MAX) {
+          m.order = shuffle(shuffle(pool).sort((a, b) => ((ctx.players[a].pub || {}).shown || 0) - ((ctx.players[b].pub || {}).shown || 0)).slice(0, LASH_MAX));
+          shownNow.push(...m.order);
+        } else m.order = shuffle(pool);
       });
+      if (shownNow.length) {
+        shownNow.forEach((id) => setPub(ctx.players[id], { shown: ((ctx.players[id].pub || {}).shown || 0) + 1 }));
+        await savePlayers(code, ctx.players, shownNow);
+      }
       startVote(meta, 0);
     } else if (meta.phase === 'voting') {
       await reveal(ctx);
@@ -199,7 +227,7 @@ module.exports = {
       if (qp.mi + 1 < qp.matches.length) startVote(meta, qp.mi + 1);
       else { meta.phase = 'scores'; meta.deadline = 0; }
     } else if (meta.phase === 'scores') {
-      if (meta.round < meta.totalRounds) setupRound(ctx, meta.round + 1);
+      if (meta.round < meta.totalRounds) await setupRound(ctx, meta.round + 1);
       else { meta.phase = 'final'; meta.deadline = 0; }
     }
   },
