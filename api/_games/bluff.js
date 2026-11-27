@@ -1,0 +1,231 @@
+// Game: Total Bluff (Fibbage-style). Write a fake answer, find the real one.
+const { pipe, K, bad, toObj, shuffle, clean, display, norm, savePlayers, setPub } = require('../_lib');
+
+const ROUND_OPTIONS = [3, 5, 7, 10];
+const WRITE_SECS = 75;
+const VOTE_SECS = 30;
+const MAX_CUSTOM = 20;
+const TRUTH_POINTS = 1000; // for picking the real answer
+const FOOL_POINTS = 500;   // per player fooled by your lie
+// Last round pays double.
+
+// q uses ____ for the blank. a = the real answer. alts = other spellings that count as the truth.
+const QUESTIONS = [
+  // --- animals ---
+  { cat: 'Animals',   q: 'The national animal of Scotland is the ____.', a: 'unicorn' },
+  { cat: 'Animals',   q: 'A group of flamingos is called a ____.', a: 'flamboyance' },
+  { cat: 'Animals',   q: 'Wombat poop is shaped like ____.', a: 'cubes', alts: ['cube'] },
+  { cat: 'Animals',   q: 'Sharks were swimming around before ____ even existed.', a: 'trees', alts: ['tree'] },
+  { cat: 'Animals',   q: 'Octopuses have ____ hearts.', a: 'three', alts: ['3'] },
+  { cat: 'Animals',   q: 'In dry weather, a snail can sleep for up to ____.', a: '3 years', alts: ['three years', '3 yrs'] },
+  { cat: 'Animals',   q: 'A group of crows is called a ____.', a: 'murder', alts: ['murder of crows'] },
+  { cat: 'Animals',   q: 'Sea otters hold hands while they sleep so they don\'t ____.', a: 'drift apart', alts: ['float apart', 'drift away', 'float away', 'get separated', 'separate'] },
+  { cat: 'Animals',   q: 'Honey bees can recognize human ____.', a: 'faces', alts: ['face'] },
+  // --- history ---
+  { cat: 'History',   q: 'In 1932, Australia lost a "war" against ____.', a: 'emus', alts: ['emu'] },
+  { cat: 'History',   q: 'The shortest war in history, Britain vs. Zanzibar in 1896, lasted about ____.', a: '38 minutes', alts: ['38 mins', '40 minutes', '45 minutes'] },
+  { cat: 'History',   q: 'Cleopatra lived closer in time to the ____ than to the building of the Great Pyramid.', a: 'moon landing', alts: ['first moon landing', 'apollo 11'] },
+  { cat: 'History',   q: 'Oxford University is older than the ____ Empire.', a: 'Aztec' },
+  { cat: 'History',   q: 'In 1807, Napoleon was attacked by a swarm of ____.', a: 'rabbits', alts: ['rabbit', 'bunnies'] },
+  { cat: 'History',   q: 'The Great Fire of London in 1666 had only ____ officially recorded deaths.', a: 'six', alts: ['6'] },
+  { cat: 'History',   q: 'Abraham Lincoln was inducted into the National ____ Hall of Fame.', a: 'Wrestling' },
+  { cat: 'History',   q: 'The Eiffel Tower was originally meant to be torn down after ____.', a: '20 years', alts: ['twenty years', '20'] },
+  { cat: 'History',   q: 'At the first modern Olympics in 1896, winners received a ____ medal.', a: 'silver', alts: ['silver medal'] },
+  // --- tech & business ---
+  { cat: 'Tech',      q: 'Before it was called Google, the search engine was named ____.', a: 'BackRub', alts: ['back rub'] },
+  { cat: 'Tech',      q: 'The very first item ever sold on eBay was a broken ____.', a: 'laser pointer', alts: ['laser'] },
+  { cat: 'Tech',      q: 'In 1999, NASA lost a $125 million Mars orbiter because one team used ____ while another used metric.', a: 'imperial units', alts: ['imperial', 'english units', 'us customary units', 'inches', 'feet and pounds'] },
+  { cat: 'Tech',      q: 'The first computer "bug", found in 1947, was an actual ____.', a: 'moth' },
+  { cat: 'Tech',      q: 'The first webcam was invented to watch a ____ at Cambridge University.', a: 'coffee pot', alts: ['coffee machine', 'coffeepot', 'pot of coffee', 'coffee maker'] },
+  { cat: 'Tech',      q: 'The very first text message, sent in 1992, said "____".', a: 'Merry Christmas', alts: ['merry xmas', 'happy christmas'] },
+  { cat: 'Business',  q: 'Nintendo was founded in 1889 as a company that made ____.', a: 'playing cards', alts: ['cards', 'hanafuda', 'hanafuda cards'] },
+  { cat: 'Business',  q: 'The first product ever scanned with a barcode in a store was a pack of ____.', a: 'chewing gum', alts: ['gum', 'wrigleys gum', 'wrigleys', 'juicy fruit'] },
+  { cat: 'Business',  q: 'LEGO is the world\'s largest manufacturer of ____.', a: 'tires', alts: ['tyres', 'tire', 'tyre'] },
+  { cat: 'Business',  q: 'Bubble wrap was originally invented to be ____.', a: 'wallpaper', alts: ['textured wallpaper', 'wall paper', 'wall covering'] },
+  // --- food ---
+  { cat: 'Food',      q: 'Technically, bananas are classified as ____.', a: 'berries', alts: ['berry'] },
+  { cat: 'Food',      q: 'Hawaiian pizza was invented in ____.', a: 'Canada' },
+  { cat: 'Food',      q: 'In the 1830s, tomato ketchup was sold as a ____.', a: 'medicine', alts: ['cure', 'tonic', 'medication'] },
+  { cat: 'Food',      q: 'The first domesticated carrots were mostly ____ in color.', a: 'purple', alts: ['violet'] },
+  { cat: 'Food',      q: 'Peanuts aren\'t actually nuts. They\'re ____.', a: 'legumes', alts: ['legume', 'beans', 'bean'] },
+  { cat: 'Food',      q: 'Cashews grow attached to the bottom of a fruit called a cashew ____.', a: 'apple' },
+  { cat: 'Food',      q: 'Fortune cookies were actually invented in ____.', a: 'California', alts: ['america', 'the united states', 'usa', 'us', 'san francisco', 'los angeles'] },
+  // --- science & space ---
+  { cat: 'Space',     q: 'On Venus, a day is longer than its ____.', a: 'year' },
+  { cat: 'Space',     q: 'A year on Mercury lasts only ____ Earth days.', a: '88', alts: ['88 days', 'eighty eight'] },
+  { cat: 'Space',     q: 'Saturn is so light for its size that it would ____ in water.', a: 'float', alts: ['floats'] },
+  { cat: 'Science',   q: 'On hot summer days, the Eiffel Tower grows about 15 cm taller because of ____.', a: 'heat', alts: ['thermal expansion', 'hot weather', 'warm weather', 'the sun'] },
+  // --- weird & culture ---
+  { cat: 'Weird',     q: 'When Frisbee inventor Walter Morrison died, his family turned his ashes into ____.', a: 'Frisbees' },
+  { cat: 'Weird Laws', q: 'In Switzerland, it is illegal to own just one ____, because they get lonely.', a: 'guinea pig', alts: ['guineapig'] },
+  { cat: 'Culture',   q: 'A hugely popular Christmas dinner tradition in Japan is eating ____.', a: 'KFC', alts: ['kentucky fried chicken', 'fried chicken'] },
+  { cat: 'Culture',   q: 'The Mona Lisa famously has no ____.', a: 'eyebrows', alts: ['eyebrow'] },
+  { cat: 'Sports',    q: 'Tug of war was an Olympic event. The last time was in ____.', a: '1920' },
+  // --- geography ---
+  { cat: 'Geography', q: 'Iceland is famous for having zero ____.', a: 'mosquitoes', alts: ['mosquito'] },
+  { cat: 'Geography', q: 'Australia is wider than the ____.', a: 'Moon' },
+  { cat: 'Geography', q: 'The only letter that does not appear in any US state name is ____.', a: 'Q', alts: ['the letter q'] },
+  { cat: 'Geography', q: 'Russia spans ____ time zones.', a: '11', alts: ['eleven'] },
+  // --- words ---
+  { cat: 'Words',     q: 'The dot over a lowercase "i" is called a ____.', a: 'tittle' },
+  { cat: 'Words',     q: 'The Hawaiian alphabet has only ____ letters.', a: '13', alts: ['thirteen'] },
+  { cat: 'Words',     q: 'The word "quarantine" comes from the Italian for "____ days".', a: 'forty', alts: ['40'] },
+  { cat: 'Words',     q: 'The word "nerd" first appeared in a book by ____.', a: 'Dr. Seuss', alts: ['seuss', 'theodor geisel', 'dr seuss'] },
+  { cat: 'Words',     q: 'The word "robot" comes from a Czech word meaning "____".', a: 'forced labor', alts: ['forced labour', 'slave labor', 'slave labour', 'labor', 'labour', 'drudgery', 'servitude', 'work'] },
+];
+
+const A = (c, r) => K.h(c, `a:${r}`);
+const V = (c, r) => K.h(c, `v:${r}`);
+
+function startRound(meta, round) {
+  let Q;
+  const ci = meta.ci || 0;
+  if ((meta.custom || []).length > ci) {
+    // host-written questions are asked first, in order
+    Q = { ...meta.custom[ci], cat: 'Your question' };
+    meta.ci = ci + 1;
+  } else {
+    const pool = QUESTIONS.map((_, i) => i).filter((i) => !meta.used.includes(i));
+    const idx = pool[Math.floor(Math.random() * pool.length)];
+    meta.used.push(idx);
+    Q = QUESTIONS[idx];
+  }
+  Object.assign(meta, {
+    phase: 'answering', round, prompt: Q.q, cat: Q.cat, truth: Q.a, alts: Q.alts || [],
+    order: [], tally: null, deadline: Date.now() + WRITE_SECS * 1000,
+  });
+}
+
+async function toResults(ctx) {
+  const { code, meta, players } = ctx;
+  const votes = toObj((await pipe([['HGETALL', V(code, meta.round)]]))[0]);
+  const mult = meta.round === meta.totalRounds ? 2 : 1;
+
+  const voters = meta.order.map(() => []);
+  for (const [voter, idx] of Object.entries(votes)) {
+    const e = meta.order[+idx];
+    if (!e || !players[voter] || e.au.includes(voter)) continue;
+    voters[+idx].push(voter);
+  }
+
+  const gains = {};
+  const add = (pid, n) => (gains[pid] = (gains[pid] || 0) + n);
+  meta.order.forEach((e, i) => {
+    if (e.truth) {
+      voters[i].forEach((v) => { add(v, TRUTH_POINTS * mult); setPub(players[v], { found: ((players[v].pub || {}).found || 0) + 1 }); });
+    } else {
+      e.au.forEach((a) => {
+        if (!players[a] || !voters[i].length) return;
+        add(a, FOOL_POINTS * mult * voters[i].length);
+        setPub(players[a], { fooled: ((players[a].pub || {}).fooled || 0) + voters[i].length });
+      });
+    }
+  });
+
+  const pub = (pid) => ({ id: pid, name: players[pid].name, av: players[pid].av });
+  const entries = meta.order.map((e, i) => ({
+    text: e.t, truth: e.truth,
+    authors: e.au.filter((a) => players[a]).map(pub),
+    voters: voters[i].map(pub),
+  }));
+  // lies first (fewest fooled first, for drama), the truth last
+  entries.sort((a, b) => (a.truth - b.truth) || (a.voters.length - b.voters.length));
+
+  Object.keys(gains).forEach((pid) => { players[pid].score += gains[pid]; });
+  await savePlayers(code, players, Object.keys(gains));
+  meta.tally = { entries, gains, mult };
+  meta.phase = 'results';
+  meta.deadline = 0;
+}
+
+module.exports = {
+  id: 'bluff',
+  min: 3,
+
+  initMeta: () => ({ prompt: '', cat: '', truth: '', alts: [], used: [], custom: [], ci: 0, order: [], tally: null }),
+
+  async start(ctx, opts) {
+    ctx.meta.totalRounds = ROUND_OPTIONS.includes(+opts.rounds) ? +opts.rounds : 5;
+    startRound(ctx.meta, 1);
+  },
+
+  // Host-only, lobby-only: replace the list of host-written questions.
+  async host(ctx, b) {
+    if (b.type !== 'setq') throw bad('Unknown host action');
+    if (ctx.meta.phase !== 'lobby') throw bad('The game already started');
+    const list = (Array.isArray(b.questions) ? b.questions : []).slice(0, MAX_CUSTOM).map((x) => ({
+      q: clean(x && x.q, 160),
+      a: clean(x && x.a, 40),
+      alts: (Array.isArray(x && x.alts) ? x.alts : []).map((s) => clean(s, 40)).filter(Boolean).slice(0, 8),
+    })).filter((x) => x.q && x.a);
+    ctx.meta.custom = list;
+    ctx.meta.ci = 0;
+    ctx.dirty = true;
+    return { ok: true, count: list.length };
+  },
+
+  stateCmds: ({ code, meta }) => [['HGETALL', A(code, meta.round)], ['HGETALL', V(code, meta.round)]],
+
+  view(ctx, res, out) {
+    const { meta, me } = ctx;
+    const ans = toObj(res[0]), votes = toObj(res[1]);
+    out.prompt = meta.prompt; out.cat = meta.cat;
+    out.players.forEach((p) => { p.answered = p.id in ans; p.voted = p.id in votes; });
+    out.me = me && { id: me, answered: me in ans, voted: me in votes, myAnswer: ans[me] || '' };
+    if (meta.phase === 'voting') {
+      out.choices = meta.order.map((e, i) => ({ i, text: e.t, mine: !!me && e.au.includes(me) }));
+    }
+    if (meta.phase === 'results') out.tally = meta.tally;
+  },
+
+  // Submit (or replace) your fake answer, or vote.
+  async act(ctx, b) {
+    const { code, meta, pid } = ctx;
+    if (b.type === 'answer') {
+      if (meta.phase !== 'answering') throw bad('Not accepting lies right now');
+      const text = clean(b.text, 40);
+      const n = norm(text);
+      if (!n) throw bad('Write something!');
+      if ([meta.truth, ...meta.alts].some((t) => norm(t) === n)) throw bad('Too close to the truth! Make up something else.');
+      await pipe([['HSET', A(code, meta.round), pid, text], ['EXPIRE', A(code, meta.round), 6 * 3600]]);
+      return { ok: true };
+    }
+    if (b.type === 'vote') {
+      if (meta.phase !== 'voting') throw bad('Not voting right now');
+      const target = meta.order[+b.choice];
+      if (!target) throw bad('Invalid choice');
+      if (target.au.includes(pid)) throw bad("That's your own lie!");
+      await pipe([['HSET', V(code, meta.round), pid, String(+b.choice)], ['EXPIRE', V(code, meta.round), 6 * 3600]]);
+      return { ok: true };
+    }
+    throw bad('Unknown action');
+  },
+
+  async advance(ctx) {
+    const { code, meta, players } = ctx;
+    if (meta.phase === 'answering') {
+      const ans = toObj((await pipe([['HGETALL', A(code, meta.round)]]))[0]);
+      const groups = new Map(); // identical lies are merged and share authors
+      for (const [pid, t] of Object.entries(ans)) {
+        const k = norm(t);
+        if (!players[pid] || !k) continue;
+        if (!groups.has(k)) groups.set(k, { t: display(t), truth: false, au: [] });
+        groups.get(k).au.push(pid);
+      }
+      const truth = { t: display(meta.truth), truth: true, au: [] };
+      if (!groups.size) {
+        meta.order = [truth];
+        await toResults(ctx);
+      } else {
+        meta.order = shuffle([...groups.values(), truth]);
+        meta.phase = 'voting';
+        meta.deadline = Date.now() + VOTE_SECS * 1000;
+      }
+    } else if (meta.phase === 'voting') {
+      await toResults(ctx);
+    } else if (meta.phase === 'results') {
+      if (meta.round < meta.totalRounds) startRound(meta, meta.round + 1);
+      else { meta.phase = 'final'; meta.deadline = 0; }
+    }
+  },
+};
